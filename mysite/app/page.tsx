@@ -1,10 +1,12 @@
-// =============================
-import Hero from "@/components/Hero";
+import StudyScene from "@/components/study/StudyScene";
+import { studyFontVars } from "@/components/study/fonts";
+import { getStudyContent } from "@/lib/study/content";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const content = await getStudyContent();
   return (
-    <main className="mx-auto max-w-none p-0">
-      <Hero />
+    <main className={studyFontVars}>
+      <StudyScene content={content} />
     </main>
   );
 }

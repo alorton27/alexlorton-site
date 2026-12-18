@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "build:scene": "node scripts/build-study-scene.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",

@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 export const runtime = "nodejs";
 
 type Body = {
+  name?: string; // home-page Study form sends a single name field
   firstName?: string;
   lastName?: string;
   email?: string;
@@ -22,13 +23,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true }, { status: 200 });
     }
 
-    const firstName = body.firstName?.trim();
-    const lastName = body.lastName?.trim();
+    // Accept either { firstName, lastName, subject } (/contact page)
+    // or { name } with no subject (home-page Study form).
+    const fullName = body.name?.trim();
+    const firstName = body.firstName?.trim() || fullName;
+    const lastName = body.lastName?.trim() || (fullName ? "" : undefined);
     const fromEmail = body.email?.trim();
-    const subject = body.subject?.trim();
+    const subject = body.subject?.trim() || (fullName ? "Note from alexlorton.com" : undefined);
     const message = body.message?.trim();
 
-    if (!firstName || !lastName || !fromEmail || !subject || !message) {
+    if (!firstName || lastName === undefined || !fromEmail || !subject || !message) {
       return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
     }
 
@@ -41,6 +45,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Email is not configured." }, { status: 500 });
     }
 
+    const senderName = [firstName, lastName].filter(Boolean).join(" ");
+
     // Create transporter
     const transporter = nodemailer.createTransport({
       service: "gmail",
@@ -51,15 +57,15 @@ export async function POST(req: Request) {
     const info = await transporter.sendMail({
       from: `"Alex Lorton Site" <${user}>`,
       to: to,
-      subject: `[Contact] ${subject} — ${firstName} ${lastName}`,
-      text: `From: ${firstName} ${lastName} <${fromEmail}>\n\n${message}`,
+      subject: `[Contact] ${subject} — ${senderName}`,
+      text: `From: ${senderName} <${fromEmail}>\n\n${message}`,
       html: `
-        <p><strong>From:</strong> ${firstName} ${lastName} &lt;${fromEmail}&gt;</p>
-        <p><strong>Subject:</strong> ${subject}</p>
+        <p><strong>From:</strong> ${escapeHtml(senderName)} &lt;${escapeHtml(fromEmail)}&gt;</p>
+        <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
         <hr />
         <pre style="white-space:pre-wrap;font-family:inherit">${escapeHtml(message)}</pre>
       `,
-      replyTo: `${firstName} ${lastName} <${fromEmail}>`,
+      replyTo: `${senderName} <${fromEmail}>`,
     });
 
     // Optionally log the messageId

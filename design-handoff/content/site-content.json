@@ -1,0 +1,300 @@
+{
+  "home": {
+    "kicker": "alexlorton.com",
+    "title": "Hi, I’m Alex.",
+    "intro": "Operator, investor and marathoner in New York. Take a look around: every glowing point opens up."
+  },
+  "about": {
+    "kicker": "Hi, I’m Alex",
+    "accent": "#1D4ED8",
+    "glow": "#8FB4FF",
+    "title": "New Yorker. Ohioan. Builder.",
+    "intro": "I spent fifteen years building Cater2.me with my cofounder, from the first order to the sale in 2025. Before that, Oliver Wyman, and before that, Wharton. Now I chair the board at Onbrane, advise founders at Rep’d, and look for the next hard problem worth working on.",
+    "stats": [
+      {
+        "v": "15 yrs",
+        "k": "Cofounder to exit"
+      },
+      {
+        "v": "2:39",
+        "k": "Marathon PR"
+      }
+    ],
+    "rows": [
+      {
+        "a": "Based in",
+        "b": "New York, NY"
+      },
+      {
+        "a": "From",
+        "b": "Ohio"
+      },
+      {
+        "a": "Open to",
+        "b": "Boards, advising, new projects"
+      }
+    ],
+    "cta": "Get in touch"
+  },
+  "career": {
+    "kicker": "Professional background",
+    "accent": "#8A5A00",
+    "glow": "#F0C26B",
+    "title": "Fifteen years building one company.",
+    "intro": "I cofounded Cater2.me in 2010 and ran it as Co-CEO until its sale in 2025. Before that, strategy consulting at Oliver Wyman. Now: boards, advising, and figuring out what to build next.",
+    "stats": [
+      {
+        "v": "15 yrs",
+        "k": "Cofounder to exit"
+      },
+      {
+        "v": "3",
+        "k": "Board & advisory seats"
+      }
+    ],
+    "rows": [
+      {
+        "a": "Cater2.me",
+        "b": "Cofounder & Co-CEO · 2010–2025"
+      },
+      {
+        "a": "Onbrane",
+        "b": "Chairman · 2021–"
+      },
+      {
+        "a": "Rep’d",
+        "b": "Advisor & Mentor · 2021–"
+      },
+      {
+        "a": "The Azure",
+        "b": "Board Treasurer · 2023–"
+      },
+      {
+        "a": "Oliver Wyman",
+        "b": "Engagement Manager · 2006–2010"
+      }
+    ],
+    "cta": "Download résumé"
+  },
+  "education": {
+    "kicker": "Education",
+    "accent": "#011F5B",
+    "glow": "#9DB7E8",
+    "title": "Wharton, Class of 2006.",
+    "intro": "B.S. in Economics from the Wharton School at the University of Pennsylvania.",
+    "stats": [
+      {
+        "v": "B.S.",
+        "k": "Economics"
+      },
+      {
+        "v": "2002–06",
+        "k": "The Wharton School"
+      }
+    ],
+    "rows": [
+      {
+        "a": "Degree",
+        "b": "B.S. in Economics"
+      },
+      {
+        "a": "Years",
+        "b": "2002–2006"
+      },
+      {
+        "a": "Concentrations",
+        "b": "Accounting, Legal Studies, Entrepreneurship"
+      },
+      {
+        "a": "Minor",
+        "b": "German"
+      }
+    ],
+    "cta": ""
+  },
+  "running": {
+    "kicker": "Running",
+    "accent": "#C2410C",
+    "glow": "#FF8A5B",
+    "title": "2:39, and 35 finish lines.",
+    "intro": "Marathons and ultras are where I learned patience, pacing and how to suffer politely. Most mornings start with a run.",
+    "stats": [
+      {
+        "v": "2:39",
+        "k": "Marathon PR"
+      },
+      {
+        "v": "35+",
+        "k": "Marathons & ultras"
+      }
+    ],
+    "rows": [
+      {
+        "a": "Latest run",
+        "b": "[DISTANCE] · [PACE] (Strava)"
+      },
+      {
+        "a": "This week",
+        "b": "[MILES] mi"
+      },
+      {
+        "a": "Next race",
+        "b": "[RACE NAME]"
+      }
+    ],
+    "cta": "Follow on Strava"
+  },
+  "buckeyes": {
+    "kicker": "Ohio State",
+    "accent": "#BB0000",
+    "glow": "#FF6B6B",
+    "title": "O-H! (You say I-O.)",
+    "intro": "New York address, Ohio heart. Fall Saturdays are spoken for.",
+    "stats": [
+      {
+        "v": "[W–L]",
+        "k": "This season"
+      },
+      {
+        "v": "[DATE]",
+        "k": "Next kickoff"
+      }
+    ],
+    "rows": [
+      {
+        "a": "Next up",
+        "b": "[OPPONENT]"
+      },
+      {
+        "a": "Last game",
+        "b": "[RESULT]"
+      }
+    ],
+    "cta": "Go Bucks"
+  },
+  "life": {
+    "kicker": "Off the clock",
+    "accent": "#0F766E",
+    "glow": "#5FD3C4",
+    "title": "Dad, New Yorker, crossword person.",
+    "intro": "Father to two great kids, husband to an amazing wife. Daily NYT crossword solver. Collaborator, negotiator, peacemaker.",
+    "stats": [
+      {
+        "v": "[TIME]",
+        "k": "Today’s crossword"
+      },
+      {
+        "v": "[DAYS]",
+        "k": "Streak"
+      }
+    ],
+    "rows": [],
+    "cta": ""
+  },
+  "writing": {
+    "kicker": "Blog",
+    "accent": "#1D4ED8",
+    "glow": "#8FB4FF",
+    "title": "Notes from the build.",
+    "intro": "I write on Substack about building companies, running, and whatever I’m chewing on.",
+    "stats": [],
+    "rows": [
+      {
+        "a": "[LATEST POST TITLE]",
+        "b": "[DATE]"
+      },
+      {
+        "a": "[POST TITLE]",
+        "b": "[DATE]"
+      },
+      {
+        "a": "[POST TITLE]",
+        "b": "[DATE]"
+      }
+    ],
+    "cta": "Read the blog"
+  },
+  "books": {
+    "kicker": "Bookshelf",
+    "accent": "#8A5A00",
+    "glow": "#E9C88E",
+    "title": "What I’m reading.",
+    "intro": "The books on my nightstand right now, and the ones I keep giving to friends.",
+    "stats": [],
+    "rows": [],
+    "sections": [
+      {
+        "h": "Currently reading",
+        "rows": [
+          {
+            "a": "[BOOK TITLE]",
+            "b": "[AUTHOR]"
+          },
+          {
+            "a": "[BOOK TITLE]",
+            "b": "[AUTHOR]"
+          }
+        ]
+      },
+      {
+        "h": "All-time favorites",
+        "rows": [
+          {
+            "a": "[BOOK TITLE]",
+            "b": "[AUTHOR]"
+          },
+          {
+            "a": "[BOOK TITLE]",
+            "b": "[AUTHOR]"
+          },
+          {
+            "a": "[BOOK TITLE]",
+            "b": "[AUTHOR]"
+          },
+          {
+            "a": "[BOOK TITLE]",
+            "b": "[AUTHOR]"
+          }
+        ]
+      }
+    ],
+    "cta": "See the full list"
+  },
+  "lab": {
+    "kicker": "Projects",
+    "accent": "#6D28D9",
+    "glow": "#B79CFF",
+    "title": "Things I built for fun.",
+    "intro": "Small tools and toys. Some are polished, some are half-baked. I switch them on and off from the admin.",
+    "stats": [],
+    "rows": [
+      {
+        "a": "Interval Timer",
+        "b": "Plan the day in timed blocks"
+      },
+      {
+        "a": "Whiteboard",
+        "b": "Sketch an idea"
+      },
+      {
+        "a": "Pong",
+        "b": "The classic"
+      },
+      {
+        "a": "Pizza Party",
+        "b": "Pick your pie"
+      }
+    ],
+    "cta": "See all projects"
+  },
+  "contact": {
+    "kicker": "Contact",
+    "accent": "#047857",
+    "glow": "#5FD3A6",
+    "title": "Drop me a line.",
+    "intro": "Building something hard, looking for a board member, or just want to talk running? I read every message.",
+    "stats": [],
+    "rows": [],
+    "cta": ""
+  }
+}

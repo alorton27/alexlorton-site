@@ -1,0 +1,240 @@
+{
+  "canvas": {
+    "width": 1440,
+    "height": 900,
+    "note": "All coordinates are in the 1440x900 scene's own pixels. Scale the whole scene uniformly."
+  },
+  "hotspots": [
+    {
+      "id": "about",
+      "label": "Hi, I’m Alex",
+      "hoverBlurb": "The view from the study. Who I am, in short.",
+      "rect": {
+        "x": 150,
+        "y": 96,
+        "w": 400,
+        "h": 368
+      },
+      "glowDot": {
+        "x": 350,
+        "y": 300
+      }
+    },
+    {
+      "id": "buckeyes",
+      "label": "Ohio State",
+      "hoverBlurb": "Ohio State, always. Fall Saturdays are spoken for.",
+      "rect": {
+        "x": 596,
+        "y": 86,
+        "w": 250,
+        "h": 106
+      },
+      "glowDot": {
+        "x": 826,
+        "y": 137
+      }
+    },
+    {
+      "id": "life",
+      "label": "Off the clock",
+      "hoverBlurb": "A drawing from the kids. Life off the clock.",
+      "rect": {
+        "x": 604,
+        "y": 214,
+        "w": 140,
+        "h": 112
+      },
+      "glowDot": {
+        "x": 628,
+        "y": 226
+      }
+    },
+    {
+      "id": "running",
+      "label": "Running",
+      "hoverBlurb": "A framed bib and a row of medals. 2:39 marathon PR.",
+      "rect": {
+        "x": 868,
+        "y": 116,
+        "w": 150,
+        "h": 290
+      },
+      "glowDot": {
+        "x": 1010,
+        "y": 240
+      }
+    },
+    {
+      "id": "career",
+      "label": "Professional background",
+      "hoverBlurb": "My professional background, front and center.",
+      "rect": {
+        "x": 566,
+        "y": 322,
+        "w": 308,
+        "h": 212
+      },
+      "glowDot": {
+        "x": 852,
+        "y": 334
+      }
+    },
+    {
+      "id": "education",
+      "label": "Education",
+      "hoverBlurb": "The Wharton diploma: my education.",
+      "rect": {
+        "x": 1082,
+        "y": 104,
+        "w": 106,
+        "h": 98
+      },
+      "glowDot": {
+        "x": 1178,
+        "y": 116
+      }
+    },
+    {
+      "id": "books",
+      "label": "Reading list",
+      "hoverBlurb": "A row of books: what I’m reading and my favorites.",
+      "rect": {
+        "x": 1078,
+        "y": 214,
+        "w": 304,
+        "h": 96
+      },
+      "glowDot": {
+        "x": 1230,
+        "y": 222
+      }
+    },
+    {
+      "id": "writing",
+      "label": "Blog",
+      "hoverBlurb": "A notebook on the shelf: my blog.",
+      "rect": {
+        "x": 1078,
+        "y": 324,
+        "w": 128,
+        "h": 100
+      },
+      "glowDot": {
+        "x": 1128,
+        "y": 344
+      }
+    },
+    {
+      "id": "contact",
+      "label": "Get in touch",
+      "hoverBlurb": "The inbox tray. Get in touch.",
+      "rect": {
+        "x": 902,
+        "y": 476,
+        "w": 112,
+        "h": 60
+      },
+      "glowDot": {
+        "x": 1000,
+        "y": 502
+      }
+    },
+    {
+      "id": "lab",
+      "label": "Projects",
+      "hoverBlurb": "The filing cabinet: projects I built for fun.",
+      "rect": {
+        "x": 1150,
+        "y": 548,
+        "w": 190,
+        "h": 330
+      },
+      "glowDot": {
+        "x": 1180,
+        "y": 600
+      }
+    },
+    {
+      "id": "lamp",
+      "label": "Lamp",
+      "hoverBlurb": "The desk lamp. Flip it to change the light.",
+      "rect": {
+        "x": 446,
+        "y": 380,
+        "w": 112,
+        "h": 150
+      },
+      "glowDot": {
+        "x": 520,
+        "y": 420
+      }
+    }
+  ],
+  "extraHotspots": [
+    {
+      "id": "game-video",
+      "label": "Watch on YouTube",
+      "href": "https://www.youtube.com/watch?v=J9yLHd52u2g",
+      "rect": {
+        "x": 1262,
+        "y": 330,
+        "w": 116,
+        "h": 96
+      },
+      "glowDot": {
+        "x": 1370,
+        "y": 342
+      }
+    },
+    {
+      "id": "admin-lock",
+      "label": "Admin",
+      "action": "open admin sign-in",
+      "rect": {
+        "x": 1280,
+        "y": 784,
+        "w": 44,
+        "h": 44
+      },
+      "note": "No glow dot: a hidden door. Make the tap target at least 44px on phones."
+    }
+  ],
+  "imageOverlays": [
+    {
+      "file": "assets/pennant.png",
+      "x": 600,
+      "y": 90,
+      "w": 240,
+      "h": 98,
+      "hotspot": "buckeyes",
+      "note": "filter: brightness(0.9) with lamp on, 0.42 with lamp off; drop-shadow(5px 9px 7px rgba(0,0,0,.5))"
+    },
+    {
+      "file": "assets/headshot-360.jpg",
+      "x": 1203,
+      "y": 123,
+      "w": 62,
+      "h": 72,
+      "note": "object-fit:cover; object-position:50% 30%"
+    },
+    {
+      "file": "assets/ohio-state-photo-480.jpg",
+      "x": 1278,
+      "y": 346,
+      "w": 82,
+      "h": 62,
+      "note": "object-fit:cover"
+    }
+  ],
+  "liveTextOverlays": [
+    {
+      "id": "laptop-screen",
+      "x": 602,
+      "y": 364,
+      "w": 236,
+      "source": "content.career.kicker + first 5 content.career.rows",
+      "note": "Inter 12px/700 uppercase heading; rows 19px tall, name 10.2px/700, detail 9px; 'Download résumé' pill"
+    }
+  ]
+}
