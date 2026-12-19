@@ -16,6 +16,21 @@ const YOUTUBE_URL = "https://www.youtube.com/watch?v=J9yLHd52u2g";
 
 const isPanel = (id: string): id is PanelId => (PANEL_IDS as readonly string[]).includes(id);
 
+/** Phone "In the study" list: panel id, fallback label, where it lives in the room. */
+const EXPLORE: [PanelId, string, string][] = [
+  ["about", "Hi, I’m Alex", "The window"],
+  ["career", "Professional background", "The laptop"],
+  ["education", "Education", "Wharton diploma"],
+  ["running", "Running", "Bib and medals"],
+  ["buckeyes", "Ohio State", "The pennant"],
+  ["life", "Off the clock", "Kids’ drawing"],
+  ["writing", "Blog", "Notebook"],
+  ["books", "Reading list", "Bookshelf"],
+  ["lab", "Projects", "Filing cabinet"],
+  ["contact", "Get in touch", "Inbox tray"],
+];
+const ADMIN_URL = "/login?callbackUrl=/dashboard/study";
+
 /** Scene-pixel box → CSS vars consumed by .study-abs */
 const box = (r: { x: number; y: number; w: number; h: number }) =>
   ({ "--x": r.x, "--y": r.y, "--w": r.w, "--h": r.h }) as CSSProperties;
@@ -61,6 +76,23 @@ export default function StudyScene({ content }: { content: StudyContent }) {
     if (hover) root.querySelector(`[data-obj="${hover}"]`)?.classList.add("on");
   }, [hover]);
 
+  // Phone: start the swipeable room centred on the desk (prototype: scrollLeft 150 at 390px).
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = strip.current;
+    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, 345 - el.clientWidth / 2);
+  }, []);
+
+  // Keep the page behind an open panel from scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   const openPanel = useCallback((id: PanelId) => {
     if (!lastTrigger.current && document.activeElement instanceof HTMLElement) {
       lastTrigger.current = document.activeElement;
@@ -94,6 +126,29 @@ export default function StudyScene({ content }: { content: StudyContent }) {
 
   return (
     <div className="study-root" style={vars}>
+      <header className="study-phonebar study-phone-only">
+        <span className="name">Alex Lorton</span>
+        <button
+          type="button"
+          className="study-bulb"
+          aria-label={lamp ? "Turn the lamp off" : "Turn the lamp on"}
+          aria-pressed={lamp}
+          onClick={() => setLamp((v) => !v)}
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="M10 2.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5V15h5v-1c0-.6.3-1.1.7-1.5A5.5 5.5 0 0 0 10 2.5z"
+              fill={lamp ? "#F2C46D" : "transparent"}
+              stroke="#F3ECDF"
+              strokeWidth="1.4"
+            />
+            <path d="M8 17.5h4" stroke="#F3ECDF" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <div className="study-hero">
+      <div className="study-strip" ref={strip}>
       <div className="study-stage">
         <div className="study-units">
           {/* Static room art: rendered once; hover/lamp/sky are driven via classes and CSS vars. */}
@@ -195,20 +250,55 @@ export default function StudyScene({ content }: { content: StudyContent }) {
           </a>
         </div>
       </div>
+      </div>
+      <div className="study-swipe study-phone-only" aria-hidden="true">
+        Swipe to look around · tap what glows
+      </div>
+      </div>
 
       <section className="study-intro" aria-label="Introduction">
         <div className="study-kicker">{content.home.kicker}</div>
         <h1>{content.home.title}</h1>
         <p>{content.home.intro}</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
+        <div className="study-intro-btns">
           <button className="study-btn study-btn-solid" onClick={() => openPanel("contact")}>
             Say hello
           </button>
-          <Link className="study-btn study-btn-ghost" href="/about">
+          <Link className="study-btn study-btn-ghost study-desk-only" href="/about">
             Browse as a list
           </Link>
         </div>
       </section>
+
+      <section className="study-explore study-phone-only" aria-labelledby="study-explore-h">
+        <h2 id="study-explore-h">In the study</h2>
+        <ul>
+          {EXPLORE.map(([id, fallback, where]) => (
+            <li key={id}>
+              <button type="button" aria-haspopup="dialog" onClick={() => openPanel(id)}>
+                <span className="t">
+                  <span className="l">{content[id]?.kicker || fallback}</span>
+                  <span className="w">{where}</span>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M6 3l5 5-5 5" stroke="#B9B0A0" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <footer className="study-phonefoot study-phone-only">
+        <span>© Alex Lorton · New York</span>
+        <Link href={ADMIN_URL}>
+          <svg width="14" height="16" viewBox="0 0 18 20" aria-hidden="true">
+            <rect x="2" y="8" width="14" height="11" rx="2.5" fill="#B9B0A0" />
+            <path d="M5 8V5.5a4 4 0 0 1 8 0V8" stroke="#B9B0A0" strokeWidth="2" fill="none" />
+          </svg>
+          Admin
+        </Link>
+      </footer>
 
       <div className="study-hint" role="status" aria-live="polite">
         {lamp ? "" : "Lights off. Try the lamp."}

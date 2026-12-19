@@ -59,6 +59,7 @@ export default function StudyPanel({ id, content: c, day, onSetDay, onOpen, onCl
         aria-labelledby={titleId}
       >
         <header>
+          <span className="grab" aria-hidden="true" />
           <span className="pk" style={glow}>
             {c.kicker}
           </span>

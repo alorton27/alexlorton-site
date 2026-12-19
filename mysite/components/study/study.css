@@ -227,6 +227,13 @@
 .study-btn:focus-visible, .study-panel button:focus-visible, .study-panel a:focus-visible,
 .study-panel input:focus-visible, .study-panel textarea:focus-visible { outline: 2px solid #ffd98a; outline-offset: 2px; }
 
+.study-intro-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+/* Desktop: the hero wrappers are layout-transparent; phone-only parts are hidden. */
+.study-hero, .study-strip { display: contents; }
+.study-phone-only { display: none; }
+.study-panel .grab { display: none; }
+
 .study-hint { position: absolute; top: 30px; right: 36px; color: #d9d6cf; font-size: 13px; letter-spacing: 0.02em; }
 
 /* Pop-out panel */
@@ -351,4 +358,218 @@
   .study-intro { left: 24px; bottom: 24px; width: 360px; padding: 22px 24px; gap: 10px; }
   .study-intro h1 { font-size: 34px; }
   .study-intro p { font-size: 14px; }
+}
+
+/* ───────────── Phone (≤768px): a scrolling page with a swipeable room ───────────── */
+@media (max-width: 768px) {
+  .study-root {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
+    background: #111214;
+  }
+  .study-phone-only { display: block; }
+  .study-desk-only { display: none !important; }
+
+  .study-phonebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px 20px;
+    background: #16171a;
+  }
+  .study-phonebar .name { font-family: var(--font-newsreader), Georgia, serif; font-size: 24px; line-height: 1; }
+  .study-bulb {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(243, 236, 223, 0.22);
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .study-bulb:focus-visible { outline: 2px solid #ffd98a; outline-offset: 2px; }
+
+  /* The room: 640px wide (scale 0.444) on phones, full width on small tablets. */
+  .study-hero { display: block; position: relative; }
+  .study-strip {
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .study-strip::-webkit-scrollbar { display: none; }
+  .study-stage {
+    --sw: max(640px, 100vw);
+    position: relative;
+    left: 0;
+    top: 0;
+    transform: none;
+    overflow: hidden; /* the pulsing dot near the right edge would widen the strip */
+  }
+  .study-swipe {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: rgba(16, 16, 18, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* Bigger, easier-to-find tap targets; no hover tags on touch. */
+  .study-tag { display: none; }
+  .study-dot {
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    box-shadow: 0 0 0 4px rgba(255, 244, 220, 0.35), 0 0 26px rgba(255, 214, 150, 0.95);
+  }
+  .study-dot::after { inset: -14px; border-width: 3px; }
+
+  .study-intro {
+    position: static;
+    width: auto;
+    max-width: none;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 24px 20px 8px;
+    gap: 12px;
+  }
+  .study-intro h1 { font-size: 40px; }
+  .study-intro p { font-size: 16px; }
+  .study-intro-btns .study-btn-solid { flex: 1; justify-content: center; height: 50px; font-size: 16px; }
+
+  .study-explore { padding: 20px 20px 12px; }
+  .study-explore h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #b9b0a0;
+  }
+  .study-explore ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #1a1b1e;
+  }
+  .study-explore li + li { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .study-explore button {
+    width: 100%;
+    min-height: 60px;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font-family: inherit;
+  }
+  .study-explore button:active { background: rgba(255, 255, 255, 0.04); }
+  .study-explore button:focus-visible { outline: 2px solid #ffd98a; outline-offset: -2px; }
+  .study-explore .t { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .study-explore .l { font-weight: 600; font-size: 16px; color: #f6f4ef; }
+  .study-explore .w { font-size: 13px; color: #a8a397; }
+
+  .study-phonefoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 30px;
+    font-size: 13px;
+    color: #8f8a80;
+  }
+  .study-phonefoot a {
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px;
+    color: #b9b0a0;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  /* The lamp state is shown by the bulb in the header; keep the hint for screen readers. */
+  .study-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+  /* Panels become bottom sheets. */
+  .study-overlay { flex-direction: column; background: rgba(6, 5, 4, 0.5); }
+  .study-panel {
+    width: 100%;
+    height: auto;
+    max-height: 88%;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 236, 206, 0.16);
+    border-radius: 24px 24px 0 0;
+    background: #16130f;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    overscroll-behavior: contain;
+    animation: study-sheetup 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .study-panel header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #16130f;
+    padding: 24px 20px 12px;
+    border-bottom: 1px solid rgba(255, 236, 206, 0.1);
+  }
+  .study-panel .grab {
+    display: block;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: rgba(243, 236, 223, 0.3);
+  }
+  .study-panel .body { padding: 18px 20px calc(34px + env(safe-area-inset-bottom)); gap: 18px; }
+  .study-panel h2 { font-size: 34px; line-height: 1.05; }
+  .study-stats { gap: 10px; }
+  .study-stats > div { padding: 14px; }
+  .study-stats .v { font-size: 30px; }
+  .study-rows li > * { padding: 14px 0; gap: 14px; }
+  .study-sections { gap: 22px; }
+  .study-sections .a { font-size: 18px; }
+  .study-form { gap: 12px; }
+  .study-form input, .study-form textarea { font-size: 16px; border-radius: 12px; }
+  .study-form input { height: 48px; }
+  .study-form button.study-cta { height: 52px !important; font-size: 16px; }
+  .study-cta { align-self: stretch; text-align: center; padding: 15px 24px; font-size: 16px; }
+  .study-seg button { min-width: 76px; font-size: 14px; }
+}
+@keyframes study-sheetup { from { transform: translateY(60px); } }
+@media (prefers-reduced-motion: reduce) {
+  .study-panel { animation: none !important; }
+}
+/* Small tablets: the whole room fits, so there is nothing to swipe. */
+@media (min-width: 641px) and (max-width: 768px) {
+  .study-swipe { display: none; }
 }
