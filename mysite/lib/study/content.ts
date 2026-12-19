@@ -1,5 +1,8 @@
 import seed from "@/content/site-content.json";
 
+/** The bundled starting content; also the fallback whenever the database can't be read. */
+export const SEED_CONTENT = seed as StudyContent;
+
 export type Stat = { v: string; k: string };
 export type Row = { a: string; b: string; href?: string };
 export type Section = { h: string; rows: Row[] };
@@ -36,10 +39,19 @@ export type StudyContent = {
   home: { kicker: string; title: string; intro: string };
 } & Record<PanelId, PanelContent>;
 
-/**
- * Phase 1: content comes from the bundled seed file.
- * Phase 3 swaps this for the Supabase `site_content` row (falling back to the seed).
- */
-export async function getStudyContent(): Promise<StudyContent> {
-  return seed as StudyContent;
-}
+export type SectionId = "home" | PanelId;
+
+/** Every editable section, its usual name, and where it opens from in the room. */
+export const SECTIONS: { id: SectionId; label: string; where: string }[] = [
+  { id: "home", label: "Home intro", where: "Intro card" },
+  { id: "about", label: "Hi, I’m Alex", where: "The window" },
+  { id: "career", label: "Professional background", where: "The laptop" },
+  { id: "education", label: "Education", where: "Wharton diploma" },
+  { id: "running", label: "Running", where: "Bib and medals" },
+  { id: "buckeyes", label: "Ohio State", where: "The pennant" },
+  { id: "life", label: "Off the clock", where: "Kids’ drawing" },
+  { id: "writing", label: "Blog", where: "Notebook" },
+  { id: "books", label: "Reading list", where: "Bookshelf" },
+  { id: "lab", label: "Projects", where: "Filing cabinet" },
+  { id: "contact", label: "Get in touch", where: "Inbox tray" },
+];

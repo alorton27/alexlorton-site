@@ -1,0 +1,98 @@
+import { PANEL_IDS, type PanelContent, type Row, type StudyContent } from "./content";
+
+/**
+ * Normalises content coming from the admin (or the database) into the exact
+ * StudyContent shape: known keys only, strings trimmed to sensible lengths,
+ * list sizes capped, and links limited to safe schemes. Anything missing or
+ * malformed falls back to `fallback`, so the scene always has something to show.
+ */
+
+const LIMITS = { short: 120, title: 200, intro: 2000, cell: 300, url: 500 };
+const MAX = { stats: 6, rows: 40, sections: 8 };
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function str(v: unknown, max: number, fallback = ""): string {
+  if (typeof v !== "string") return fallback;
+  // Drop control characters (keep newlines and tabs), trim, cap length.
+  return v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max);
+}
+
+/** Allows https/http, mailto, same-site paths ("/blog") and in-scene links ("#contact"). */
+export function safeUrl(v: unknown): string {
+  const s = str(v, LIMITS.url);
+  if (!s) return "";
+  if (/^#[a-z]+$/.test(s)) return s;
+  if (/^\/(?!\/)[^\s]*$/.test(s)) return s;
+  if (/^mailto:[^\s]+$/i.test(s)) return s;
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
+  } catch {
+    /* not a URL */
+  }
+  return "";
+}
+
+const color = (v: unknown, fallback: string) =>
+  typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
+
+function rows(v: unknown, max = MAX.rows): Row[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter(isObj)
+    .slice(0, max)
+    .map((r) => {
+      const row: Row = { a: str(r.a, LIMITS.cell), b: str(r.b, LIMITS.cell) };
+      const href = safeUrl(r.href);
+      if (href) row.href = href;
+      return row;
+    })
+    .filter((r) => r.a || r.b);
+}
+
+function panel(v: unknown, fb: PanelContent): PanelContent {
+  if (!isObj(v)) return fb;
+  const stats = Array.isArray(v.stats)
+    ? v.stats
+        .filter(isObj)
+        .slice(0, MAX.stats)
+        .map((s) => ({ v: str(s.v, 40), k: str(s.k, LIMITS.short) }))
+        .filter((s) => s.v || s.k)
+    : fb.stats;
+  const out: PanelContent = {
+    kicker: str(v.kicker, LIMITS.short, fb.kicker),
+    title: str(v.title, LIMITS.title, fb.title),
+    intro: str(v.intro, LIMITS.intro, fb.intro),
+    // Colours belong to the scene design; they aren't editable in the admin.
+    accent: color(v.accent, fb.accent),
+    glow: color(v.glow, fb.glow),
+    stats,
+    rows: Array.isArray(v.rows) ? rows(v.rows) : fb.rows,
+    cta: str(v.cta, LIMITS.short),
+    ctaUrl: safeUrl(v.ctaUrl),
+  };
+  if (Array.isArray(v.sections) || fb.sections) {
+    const src = Array.isArray(v.sections) ? v.sections : fb.sections ?? [];
+    out.sections = src
+      .filter(isObj)
+      .slice(0, MAX.sections)
+      .map((s) => ({ h: str(s.h, LIMITS.short), rows: rows(s.rows) }));
+  }
+  return out;
+}
+
+export function sanitizeContent(input: unknown, fallback: StudyContent): StudyContent {
+  const src = isObj(input) ? input : {};
+  const home = isObj(src.home) ? src.home : {};
+  const out = {
+    home: {
+      kicker: str(home.kicker, LIMITS.short, fallback.home.kicker),
+      title: str(home.title, LIMITS.title, fallback.home.title),
+      intro: str(home.intro, LIMITS.intro, fallback.home.intro),
+    },
+  } as StudyContent;
+  for (const id of PANEL_IDS) out[id] = panel(src[id], fallback[id]);
+  return out;
+}

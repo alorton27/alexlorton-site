@@ -7,10 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "build:scene": "node scripts/build-study-scene.mjs"
+    "build:scene": "node scripts/build-study-scene.mjs",
+    "hash-password": "node scripts/hash-password.mjs",
+    "seed:content": "node scripts/seed-site-content.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",
+    "bcryptjs": "^3.0.3",
     "fast-xml-parser": "^5.2.5",
     "he": "^1.2.0",
     "lucide-react": "^0.539.0",

@@ -436,6 +436,8 @@
     box-shadow: 0 0 0 4px rgba(255, 244, 220, 0.35), 0 0 26px rgba(255, 214, 150, 0.95);
   }
   .study-dot::after { inset: -14px; border-width: 3px; }
+  /* A bigger hidden door for fingers */
+  .study-lock { --x: 1252 !important; --y: 754 !important; --w: 100 !important; --h: 100 !important; }
 
   .study-intro {
     position: static;

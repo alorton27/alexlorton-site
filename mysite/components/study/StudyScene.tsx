@@ -12,6 +12,7 @@ type SpotId = PanelId | "lamp";
 type Hotspot = (typeof hotspotData.hotspots)[number] & { id: SpotId };
 const HOTSPOTS = hotspotData.hotspots as Hotspot[];
 const VIDEO = hotspotData.extraHotspots.find((h) => h.id === "game-video")!;
+const LOCK = hotspotData.extraHotspots.find((h) => h.id === "admin-lock")!;
 const YOUTUBE_URL = "https://www.youtube.com/watch?v=J9yLHd52u2g";
 
 const isPanel = (id: string): id is PanelId => (PANEL_IDS as readonly string[]).includes(id);
@@ -235,6 +236,8 @@ export default function StudyScene({ content }: { content: StudyContent }) {
               </button>
             );
           })}
+          {/* Hidden door: the lock on the bottom filing-cabinet drawer (no glow dot). */}
+          <Link className="study-abs study-hot study-lock" style={box(LOCK.rect)} href={ADMIN_URL} aria-label="Admin sign-in" />
           <a
             className="study-abs study-hot"
             style={{ ...box(VIDEO.rect), "--dx": VIDEO.glowDot!.x - VIDEO.rect.x, "--dy": VIDEO.glowDot!.y - VIDEO.rect.y } as CSSProperties}
