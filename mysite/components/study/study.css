@@ -614,3 +614,41 @@
   .study-swipe { display: none; }
 }
 
+
+/* ── Easter eggs ─────────────────────────────────────────── */
+.study-egg { z-index: 1; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+.study-egg:focus-visible { outline: 2px solid rgba(243, 236, 223, 0.7); outline-offset: 2px; }
+
+/* Plant on the top shelf: flowers bloom */
+.study-svg .egg-flowers .fl { transform: scale(0); transform-box: fill-box; transform-origin: center; transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0ms); }
+.study-root.bloom .study-svg .egg-flowers .fl { transform: scale(1); }
+
+/* Mug: #1 DAD */
+.study-svg .egg-dad { opacity: 0; transform: scale(0.6); transform-box: fill-box; transform-origin: center; transition: opacity 0.25s, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.study-root.dad .study-svg .egg-dad { opacity: 1; transform: none; }
+
+/* Roomba: crosses the rug now and then and picks up the crumbs */
+.study-svg .egg-roomba { visibility: hidden; }
+.study-svg .egg-roomba .rb { transform: translate(-200px, 872px); }
+.study-root.roomba-run .study-svg .egg-roomba { visibility: visible; }
+.study-root.roomba-run .study-svg .egg-roomba .rb { animation: study-roomba 22.9s linear forwards; }
+.study-svg .egg-roomba .led { animation: study-led 1.4s steps(2, jump-none) infinite; }
+@keyframes study-led { 50% { opacity: 0.25; } }
+.study-svg .dust { transition: opacity 20s ease-in; }
+.study-root.roomba-run .study-svg .dust { animation: study-dust 0.35s linear forwards; animation-delay: var(--at); }
+.study-root.roomba-clean .study-svg .dust { opacity: 0; transition: none; }
+@keyframes study-dust { to { opacity: 0; } }
+@keyframes study-roomba {
+  0.00% { transform: translate(-80px, 872px) scale(1.000); }
+  15.09% { transform: translate(300px, 872px) scale(1.000); }
+  20.14% { transform: translate(420px, 830px) scale(0.900); }
+  42.38% { transform: translate(980px, 830px) scale(0.900); }
+  46.97% { transform: translate(1090px, 866px) scale(0.986); }
+  53.09% { transform: translate(1090px, 866px) scale(0.986); }
+  58.30% { transform: translate(960px, 848px) scale(0.943); }
+  100.00% { transform: translate(-90px, 848px) scale(0.943); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-svg .egg-flowers .fl, .study-svg .egg-dad { transition: none; }
+  .study-svg .egg-roomba { display: none; }
+}

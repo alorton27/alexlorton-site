@@ -63,6 +63,8 @@ const INDEX_PANEL: PanelContent = {
   cta: "",
 };
 
+const ROOMBA_MS = 22_900; // matches @keyframes study-roomba in study.css
+
 const ADMIN_URL = "/login?callbackUrl=/dashboard/study";
 
 /** Scene-pixel box → CSS vars consumed by .study-abs */
@@ -96,11 +98,32 @@ export default function StudyScene({ content }: { content: StudyContent }) {
   const [hover, setHover] = useState<SpotId | null>(null);
   const [lamp, setLamp] = useState(true);
   const [day, setDay] = useState(false);
+  // Easter eggs
+  const [bloom, setBloom] = useState(false);
+  const [dad, setDad] = useState(false);
+  const [roomba, setRoomba] = useState<"idle" | "run" | "clean">("idle");
   const svgHost = useRef<HTMLDivElement>(null);
   const lastTrigger = useRef<HTMLElement | null>(null);
 
   // Sky follows the real time in New York (set after mount to avoid a hydration mismatch).
   useEffect(() => setDay(nycIsDay()), []);
+
+  // Roomba: first lap ~20s after arriving, then every ~90s while the tab is visible.
+  // Skipped entirely for people who prefer reduced motion.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    const lap = () => {
+      if (document.hidden) return later(lap, 15_000);
+      setRoomba("run");
+      later(() => setRoomba("clean"), ROOMBA_MS + 300);
+      later(() => setRoomba("idle"), ROOMBA_MS + 45_000); // crumbs drift back in
+      later(lap, 90_000);
+    };
+    later(lap, 20_000);
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, []);
 
   // Brighten the hovered object group inside the static SVG.
   useEffect(() => {
@@ -159,7 +182,10 @@ export default function StudyScene({ content }: { content: StudyContent }) {
   const panel = open === "index" ? INDEX_PANEL : open ? content[open] : null;
 
   return (
-    <div className="study-root" style={vars}>
+    <div
+      className={`study-root${bloom ? " bloom" : ""}${dad ? " dad" : ""}${roomba !== "idle" ? ` roomba-${roomba}` : ""}`}
+      style={vars}
+    >
       <header className="study-phonebar study-phone-only">
         <span className="name">Alex Lorton</span>
         <button
@@ -190,6 +216,24 @@ export default function StudyScene({ content }: { content: StudyContent }) {
         <div className="study-units">
           {/* Static room art: rendered once; hover/lamp/sky are driven via classes and CSS vars. */}
           <div ref={svgHost} className="study-svg-host" dangerouslySetInnerHTML={{ __html: SCENE_SVG }} />
+
+          {/* Easter eggs: no glow or label, just a pointer on hover */}
+          <button
+            type="button"
+            className="study-abs study-egg"
+            style={box({ x: 1294, y: 98, w: 76, h: 106 })}
+            aria-label="Water the plant"
+            aria-pressed={bloom}
+            onClick={() => setBloom((v) => !v)}
+          />
+          <button
+            type="button"
+            className="study-abs study-egg"
+            style={box({ x: 418, y: 474, w: 50, h: 56 })}
+            aria-label="Turn the mug around"
+            aria-pressed={dad}
+            onClick={() => setDad((v) => !v)}
+          />
 
           {/* Laptop screen: live text from content.career */}
           <div className="study-laptop" aria-hidden="true">
