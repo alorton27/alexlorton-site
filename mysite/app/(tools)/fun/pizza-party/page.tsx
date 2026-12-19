@@ -85,7 +85,7 @@ export default function PizzaPartyPage() {
   );
 
   return (
-    <main className="min-h-[calc(100vh-64px)]">
+    <main className="min-h-[calc(100vh-52px)]">
       {/* Header */}
       <header className="border-b bg-white/80 dark:bg-neutral-900/70">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 flex items-center gap-3">
@@ -107,13 +107,13 @@ export default function PizzaPartyPage() {
       {/* Layout */}
       <div className="mx-auto max-w-6xl flex">
         {/* Desktop sidebar (sticky) */}
-        <aside id="pizza-sidebar" className="hidden md:block sticky top-[64px] h-[calc(100vh-64px)]">
+        <aside id="pizza-sidebar" className="hidden md:block sticky top-[52px] h-[calc(100vh-52px)]">
           {Sidebar}
         </aside>
 
         {/* Mobile drawer */}
         <div
-          className={`md:hidden fixed top-[64px] bottom-0 left-0 z-40 transform transition-transform duration-300 ${
+          className={`md:hidden fixed top-[52px] bottom-0 left-0 z-40 transform transition-transform duration-300 ${
             mobileOpen ? "translate-x-0" : "-translate-x-full"
           }`}
           aria-hidden={!mobileOpen}
@@ -123,7 +123,7 @@ export default function PizzaPartyPage() {
         {/* Backdrop */}
         {mobileOpen && (
           <button
-            className="md:hidden fixed inset-0 top-[64px] bg-black/30 z-30"
+            className="md:hidden fixed inset-0 top-[52px] bg-black/30 z-30"
             onClick={() => setMobileOpen(false)}
             aria-label="Close toppings"
           />

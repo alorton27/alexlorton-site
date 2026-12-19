@@ -102,11 +102,23 @@ export default function StudyScene({ content }: { content: StudyContent }) {
   const [bloom, setBloom] = useState(false);
   const [dad, setDad] = useState(false);
   const [roomba, setRoomba] = useState<"idle" | "run" | "clean">("idle");
+  const [sky, setSky] = useState<"idle" | "plane" | "pigeon">("idle");
   const svgHost = useRef<HTMLDivElement>(null);
   const lastTrigger = useRef<HTMLElement | null>(null);
 
   // Sky follows the real time in New York (set after mount to avoid a hydration mismatch).
   useEffect(() => setDay(nycIsDay()), []);
+
+  // Deep links: /?open=running opens that pop-out (the project pages link back with ?open=lab).
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("open");
+    if (id && isPanel(id)) {
+      setOpen(id);
+      url.searchParams.delete("open");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+  }, []);
 
   // Roomba: first lap ~20s after arriving, then every ~90s while the tab is visible.
   // Skipped entirely for people who prefer reduced motion.
@@ -124,6 +136,24 @@ export default function StudyScene({ content }: { content: StudyContent }) {
     later(lap, 20_000);
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, []);
+
+  // Window: at night a plane crosses the skyline; by day a pigeon lands on the ledge.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const [what, first, every, lasts] = day ? (["pigeon", 10_000, 70_000, 11_300] as const) : (["plane", 6_000, 50_000, 24_300] as const);
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    const visit = () => {
+      if (!document.hidden) {
+        setSky(what);
+        later(() => setSky("idle"), lasts);
+      }
+      later(visit, every);
+    };
+    setSky("idle");
+    later(visit, first);
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [day]);
 
   // Brighten the hovered object group inside the static SVG.
   useEffect(() => {
@@ -183,7 +213,7 @@ export default function StudyScene({ content }: { content: StudyContent }) {
 
   return (
     <div
-      className={`study-root${bloom ? " bloom" : ""}${dad ? " dad" : ""}${roomba !== "idle" ? ` roomba-${roomba}` : ""}`}
+      className={`study-root${bloom ? " bloom" : ""}${dad ? " dad" : ""}${roomba !== "idle" ? ` roomba-${roomba}` : ""}${sky !== "idle" ? ` sky-${sky}` : ""}`}
       style={vars}
     >
       <header className="study-phonebar study-phone-only">

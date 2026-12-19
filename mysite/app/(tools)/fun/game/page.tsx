@@ -314,7 +314,7 @@ export default function PongPage() {
   }
 
   return (
-    <div className="w-full min-h-[calc(100vh-64px)] flex flex-col bg-white dark:bg-neutral-950">
+    <div className="w-full min-h-[calc(100vh-52px)] flex flex-col bg-white dark:bg-neutral-950">
       {/* Page header */}
       <header className="px-4 sm:px-6 py-3 border-b bg-white/80 dark:bg-neutral-900/70">
         <div className="mx-auto max-w-6xl flex items-center justify-between">

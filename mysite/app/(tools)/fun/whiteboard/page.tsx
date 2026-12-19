@@ -31,7 +31,7 @@ export default function WhiteboardPage() {
       if (!c) return;
 
       const cssWidth = window.innerWidth;
-      const cssHeight = window.innerHeight - 64 - 100; // subtract header + controls estimate
+      const cssHeight = window.innerHeight - 52 - 100; // subtract tool bar + controls estimate
 
       // store previous drawing if any
       let prev: ImageData | null = null;
@@ -143,7 +143,7 @@ export default function WhiteboardPage() {
   }
 
   return (
-    <div className="w-full min-h-[calc(100vh-64px)] flex flex-col bg-white dark:bg-neutral-950">
+    <div className="w-full min-h-[calc(100vh-52px)] flex flex-col bg-white dark:bg-neutral-950">
       <header className="p-4 text-center text-xl font-semibold border-b bg-white/80 dark:bg-neutral-900/70 sticky top-0 z-10">
         All ideas welcome
       </header>
