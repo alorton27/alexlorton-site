@@ -79,3 +79,90 @@
 @media (max-width: 380px) {
   .wg-cards { grid-template-columns: 1fr; }
 }
+
+/* ── Live widgets ── */
+.wg-skel { display: flex; flex-direction: column; gap: 8px; }
+.wg-skel span { height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,0.05), rgba(255,255,255,0.11), rgba(255,255,255,0.05)); background-size: 200% 100%; animation: wg-shim 1.4s linear infinite; }
+@keyframes wg-shim { to { background-position: -200% 0; } }
+.wg-fine { margin: 0; font-size: 12px; color: rgba(243, 236, 223, 0.55); }
+
+/* Countdown */
+.wg-count {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 14px; align-items: end;
+  padding: 14px 16px; border: 1px solid rgba(255, 236, 206, 0.14); border-radius: 14px; background: rgba(255, 255, 255, 0.03);
+  color: #f3ecdf; text-decoration: none;
+}
+a.wg-count:hover { border-color: rgba(255, 236, 206, 0.35); }
+a.wg-count:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 2px; }
+.wg-count .n { grid-row: 1 / 3; font: 500 44px/0.9 var(--font-newsreader), Georgia, serif; font-variant-numeric: tabular-nums; }
+.wg-count .u { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(243, 236, 223, 0.6); }
+.wg-count .l { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: rgba(243, 236, 223, 0.7); }
+.wg-count .l b { font-weight: 600; font-size: 15px; color: #f3ecdf; }
+.wg-count .u + .l { grid-column: 2; }
+.wg-count .n + .l { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+
+/* Latest posts */
+.wg-posts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.wg-posts li + li { border-top: 1px solid rgba(255, 236, 206, 0.1); }
+.wg-posts a { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; color: #f3ecdf; text-decoration: none; }
+.wg-posts a:hover .t { text-decoration: underline; text-underline-offset: 3px; }
+.wg-posts a:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 2px; border-radius: 4px; }
+.wg-posts .t { font: 500 17px/1.25 var(--font-newsreader), Georgia, serif; }
+.wg-posts .x { font-size: 13px; line-height: 1.45; color: rgba(243, 236, 223, 0.65); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-posts .d { font-size: 11px; letter-spacing: 0.06em; color: rgba(243, 236, 223, 0.5); }
+
+/* Ohio State */
+.wg-game { display: flex; flex-direction: column; gap: 8px; }
+.wg-game .row {
+  display: grid; grid-template-columns: 30px 1fr; grid-template-areas: "res k" "res m" "res d"; column-gap: 12px;
+  padding: 12px 14px; border: 1px solid rgba(255, 236, 206, 0.12); border-radius: 12px; background: rgba(255, 255, 255, 0.03);
+}
+.wg-game .k { grid-area: k; font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243, 236, 223, 0.55); }
+.wg-game .m { grid-area: m; font-size: 15px; color: #f3ecdf; }
+.wg-game .m b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.wg-game .note { font-size: 13px; color: rgba(243, 236, 223, 0.6); }
+.wg-game .d { grid-area: d; font-size: 12px; color: rgba(243, 236, 223, 0.6); }
+.wg-game .res {
+  grid-area: res; align-self: center; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; border: 1.5px solid currentColor;
+}
+.wg-game .res.W { color: #7fd49b; }
+.wg-game .res.L { color: #f08a7a; }
+.wg-game .res.T { color: #e8d08a; }
+.wg-game .res.next { font-size: 18px; }
+
+/* Strava */
+.wg-run {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid rgba(255, 236, 206, 0.14); border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03); color: #f3ecdf; text-decoration: none;
+}
+.wg-run:hover { border-color: rgba(255, 236, 206, 0.35); }
+.wg-run:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 2px; }
+.wg-run .top { display: flex; flex-direction: column; gap: 2px; }
+.wg-run .when { font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243, 236, 223, 0.55); }
+.wg-run .name { font: 500 17px/1.25 var(--font-newsreader), Georgia, serif; }
+.wg-run .nums { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: rgba(243, 236, 223, 0.6); }
+.wg-run .nums b { font-size: 20px; font-weight: 600; color: #f3ecdf; font-variant-numeric: tabular-nums; margin-right: 2px; }
+.wg-run .foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: rgba(243, 236, 223, 0.6); }
+.wg-run .via { color: #fc6a2b; font-weight: 600; }
+
+/* Marathon map */
+.wg-map { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.wg-map .frames { display: flex; gap: 8px; align-items: flex-start; }
+.wg-map .fr { position: relative; min-width: 0; padding: 4px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 236, 206, 0.08); }
+.wg-map svg { display: block; width: 100%; height: auto; overflow: visible; }
+.wg-map .land { fill: rgba(243, 236, 223, 0.13); stroke: rgba(243, 236, 223, 0.22); stroke-width: 0.5; }
+.wg-map .pin { fill: #ee6f3f; stroke: #16130f; stroke-width: 2; cursor: pointer; transition: r 0.15s; outline: none; }
+.wg-map .pin.on, .wg-map .pin:focus-visible { fill: #ff8a5c; stroke: #f3ecdf; }
+.wg-map .hit { fill: transparent; }
+.wg-map .lbl { font: 600 9px var(--font-inter), sans-serif; fill: rgba(243, 236, 223, 0.85); paint-order: stroke; stroke: #16130f; stroke-width: 3px; pointer-events: none; }
+.wg-map .tip {
+  position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none; white-space: nowrap;
+  display: flex; flex-direction: column; gap: 1px; padding: 6px 9px; border-radius: 8px; background: #f3ecdf; color: #16130f; font-size: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.wg-map .tip.r { transform: translate(-88%, calc(-100% - 12px)); }
+.wg-map .tip.l { transform: translate(-12%, calc(-100% - 12px)); }
+.wg-map .tip span { color: #5a554c; font-size: 11px; white-space: normal; max-width: 220px; }
+.wg-map figcaption { font-size: 12px; color: rgba(243, 236, 223, 0.6); }
+@media (prefers-reduced-motion: reduce) { .wg-skel span { animation: none; } }

@@ -127,6 +127,25 @@ function widgets(v: unknown): Widget[] {
               })
               .filter((e) => e.date || e.title),
           };
+        case "countdown": {
+          const date = str(w.date, 10);
+          const time = str(w.time, 5);
+          const url = safeUrl(w.url);
+          return {
+            ...base,
+            type: "countdown",
+            label: str(w.label, LIMITS.short),
+            date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
+            ...(/^\d{2}:\d{2}$/.test(time) ? { time } : {}),
+            ...(url ? { url } : {}),
+          };
+        }
+        case "posts":
+          return { ...base, type: "posts", count: Math.min(5, Math.max(1, Math.round(Number(w.count) || 3))) };
+        case "gameday":
+        case "strava":
+        case "racemap":
+          return { ...base, type: w.type };
         default:
           return null;
       }

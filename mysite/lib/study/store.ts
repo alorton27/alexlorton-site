@@ -134,3 +134,39 @@ export async function uploadMedia(bytes: ArrayBuffer, contentType: string, ext: 
   }
   return `${e.url}/storage/v1/object/public/${MEDIA_BUCKET}/${path}`;
 }
+
+/* ── Connected services (server-only rows in public.integrations) ── */
+
+export async function getIntegration<T>(id: string): Promise<T | null> {
+  const e = env();
+  if (!e.url || !e.service) return null;
+  const res = await fetch(`${e.url}/rest/v1/integrations?id=eq.${encodeURIComponent(id)}&select=data`, {
+    headers: headers(e.service),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`integrations read failed: ${res.status}`);
+  const rows = (await res.json()) as { data: T }[];
+  return rows[0]?.data ?? null;
+}
+
+export async function setIntegration(id: string, data: unknown): Promise<void> {
+  const e = env();
+  if (!e.url || !e.service) throw new SaveError("Supabase isn’t connected yet.", 503);
+  const res = await fetch(`${e.url}/rest/v1/integrations?on_conflict=id`, {
+    method: "POST",
+    headers: { ...headers(e.service), prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify([{ id, data, updated_at: new Date().toISOString() }]),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new SaveError(`The database refused the save (${res.status}).`, 502);
+}
+
+export async function deleteIntegration(id: string): Promise<void> {
+  const e = env();
+  if (!e.url || !e.service) return;
+  await fetch(`${e.url}/rest/v1/integrations?id=eq.${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: headers(e.service),
+    cache: "no-store",
+  });
+}

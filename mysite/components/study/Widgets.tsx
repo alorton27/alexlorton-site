@@ -1,11 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PanelId, Widget, WidgetButton, WidgetCard, WidgetEvent, WidgetPhoto } from "@/lib/study/content";
+import type { PanelId, Race, Widget, WidgetButton, WidgetCard, WidgetEvent, WidgetPhoto } from "@/lib/study/content";
+import { Countdown, GamedayWidget, Posts, RaceMapWidget, StravaWidget } from "./LiveWidgets";
 import "./widgets.css";
 
 /** Renders a pop-out's widgets in order. Empty widgets render nothing. */
-export default function Widgets({ widgets, glow, onOpen }: { widgets?: Widget[]; glow: string; onOpen?: (id: PanelId) => void }) {
+export default function Widgets({
+  widgets,
+  glow,
+  onOpen,
+  races,
+}: {
+  widgets?: Widget[];
+  glow: string;
+  onOpen?: (id: PanelId) => void;
+  /** Marathon finishes, for the map widget. */
+  races?: Race[];
+}) {
   if (!widgets?.length) return null;
   return (
     <>
@@ -15,6 +27,12 @@ export default function Widgets({ widgets, glow, onOpen }: { widgets?: Widget[];
         if (w.type === "carousel" && w.photos.length) body = <Carousel photos={w.photos} label={w.title} />;
         if (w.type === "cards" && w.cards.length) body = <Cards cards={w.cards} glow={glow} />;
         if (w.type === "timeline" && w.events.length) body = <Timeline events={w.events} glow={glow} />;
+        // Live widgets hide themselves when their source has nothing to show.
+        if (w.type === "countdown") body = <Countdown w={w} glow={glow} />;
+        if (w.type === "posts") body = <Posts w={w} />;
+        if (w.type === "gameday") body = <GamedayWidget glow={glow} />;
+        if (w.type === "strava") body = <StravaWidget glow={glow} />;
+        if (w.type === "racemap") body = <RaceMapWidget races={races} />;
         if (!body) return null;
         return (
           <section key={w.id} className={`wg is-${w.type}`} aria-label={w.title || undefined}>

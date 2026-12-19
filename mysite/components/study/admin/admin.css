@@ -373,3 +373,27 @@ textarea.adm-in { height: auto; padding: 10px 12px; line-height: 1.5; resize: ve
   .adm-photo { flex-wrap: wrap; }
   .adm-photo .fields { flex-basis: calc(100% - 100px); }
 }
+
+/* Live widgets */
+.adm-wg-add .adm-wg-grp { flex: 0 0 100%; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.adm-wg-add + .adm-wg-add { margin-top: 4px; }
+a.adm-add { display: inline-flex; align-items: center; text-decoration: none; }
+.adm-add.solid { border-style: solid; border-color: #fc4c02; background: #fc4c02; color: #fff; }
+.adm-add.solid:hover { background: #e34402; }
+.adm-cd { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.adm-cd label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.adm-cd .wide { grid-column: 1 / -1; }
+.adm-cd select.adm-in { height: 40px; }
+.adm-strava { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #45433d; }
+.adm-strava .msg { flex: 1 1 220px; }
+.adm-strava .dot { width: 9px; height: 9px; border-radius: 50%; background: #bdb8ae; flex: none; }
+.adm-strava .dot.on { background: #2f8a4a; }
+.adm-note code { font-size: 12px; background: rgba(0, 0, 0, 0.05); padding: 1px 4px; border-radius: 4px; }
+.adm-notice {
+  position: fixed; z-index: 50; top: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; max-width: min(640px, calc(100vw - 24px));
+  padding: 10px 10px 10px 16px; border-radius: 12px; background: #1f3d2a; color: #eaf6ee;
+  font-size: 13px; line-height: 1.4; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.adm-notice.bad { background: #5a1f16; color: #fbe9e5; }
+.adm-notice button { flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.12); color: inherit; font-size: 18px; cursor: pointer; }

@@ -24,14 +24,27 @@ export type Widget =
   | { id: string; type: "buttons"; title?: string; buttons: WidgetButton[] }
   | { id: string; type: "carousel"; title?: string; photos: WidgetPhoto[] }
   | { id: string; type: "cards"; title?: string; cards: WidgetCard[] }
-  | { id: string; type: "timeline"; title?: string; events: WidgetEvent[] };
+  | { id: string; type: "timeline"; title?: string; events: WidgetEvent[] }
+  /* Live widgets: they fill themselves in */
+  | { id: string; type: "countdown"; title?: string; label: string; date: string; time?: string; url?: string }
+  | { id: string; type: "posts"; title?: string; count: number }
+  | { id: string; type: "gameday"; title?: string }
+  | { id: string; type: "strava"; title?: string }
+  | { id: string; type: "racemap"; title?: string };
 export type WidgetType = Widget["type"];
 export const WIDGET_TYPES: { type: WidgetType; label: string; help: string }[] = [
   { type: "buttons", label: "Buttons", help: "A row of extra links" },
   { type: "carousel", label: "Photo carousel", help: "Swipeable photos with captions" },
   { type: "cards", label: "Flip cards", help: "Tap to reveal: trivia, Q&A, fun facts" },
   { type: "timeline", label: "Timeline", help: "Dates and milestones, top to bottom" },
+  { type: "countdown", label: "Countdown", help: "Days until a race, trip or game" },
+  { type: "posts", label: "Latest posts", help: "Your newest Substack posts, updated automatically" },
+  { type: "gameday", label: "Ohio State score", help: "Last result and next game, updated automatically" },
+  { type: "strava", label: "Latest run", help: "Your most recent public run on Strava" },
+  { type: "racemap", label: "Marathon map", help: "A pin for every city in your race history" },
 ];
+/** Widgets that fetch or compute their own content. */
+export const LIVE_WIDGETS: WidgetType[] = ["countdown", "posts", "gameday", "strava", "racemap"];
 
 export type PanelContent = {
   kicker: string;

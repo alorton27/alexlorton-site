@@ -407,6 +407,7 @@ export default function StudyScene({ content }: { content: StudyContent }) {
         <StudyPanel
           id={open}
           content={panel}
+          races={content.running?.races}
           index={open === "index" ? <ExploreList content={content} onOpen={openPanel} /> : undefined}
           day={day}
           onSetDay={setDay}

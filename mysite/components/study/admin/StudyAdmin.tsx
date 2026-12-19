@@ -41,6 +41,22 @@ export default function StudyAdmin({ initial, initialUpdatedAt, canSave, source 
   const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
 
+  const [notice, setNotice] = useState<{ text: string; bad?: boolean } | null>(null);
+  // Coming back from Strava's sign-in: say how it went, then tidy the address bar.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("strava");
+    if (!q) return;
+    const msgs: Record<string, { text: string; bad?: boolean }> = {
+      connected: { text: "Strava is connected. Your latest public run will show wherever you’ve added a Latest run widget. You can close this tab." },
+      cancelled: { text: "Strava wasn’t connected: access was declined.", bad: true },
+      scope: { text: "Strava wasn’t connected: please leave “View data about your activities” ticked.", bad: true },
+      "not-configured": { text: "Strava isn’t set up yet: add STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET in Vercel, then redeploy.", bad: true },
+      error: { text: "Strava wasn’t connected: something went wrong. Try again.", bad: true },
+    };
+    setNotice(msgs[q] ?? msgs.error);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
   const dirty = !same(draft, saved);
   const here = SECTIONS.find((s) => s.id === sec)!;
 
@@ -145,6 +161,14 @@ export default function StudyAdmin({ initial, initialUpdatedAt, canSave, source 
 
   return (
     <div className="adm" data-mview={mview} data-tab={tab}>
+      {notice && (
+        <div className={`adm-notice${notice.bad ? " bad" : ""}`} role="status">
+          <span>{notice.text}</span>
+          <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)}>
+            ×
+          </button>
+        </div>
+      )}
       <aside className="adm-side">
         <div className="adm-brand">
           <div>
@@ -327,8 +351,8 @@ function Editor({ id, draft, edit }: { id: SectionId; draft: StudyContent; edit:
       )}
 
       {!isHome && (
-        <Card title="Widgets" help="Extra blocks in the pop-out, shown after the highlights in this order: buttons, photos, flip cards or a timeline.">
-          <WidgetsEditor widgets={c.widgets ?? []} onChange={(ws) => setP((p) => void (p.widgets = ws))} />
+        <Card title="Widgets" help="Extra blocks in the pop-out, shown after the highlights in this order. Live widgets update themselves.">
+          <WidgetsEditor widgets={c.widgets ?? []} races={draft.running?.races} onChange={(ws) => setP((p) => void (p.widgets = ws))} />
         </Card>
       )}
 
@@ -617,7 +641,7 @@ function Preview({ id, draft }: { id: SectionId; draft: StudyContent }) {
         </div>
       ))}
       {id === "running" && c.races && c.races.length > 1 && <RaceChart races={c.races} />}
-      <Widgets widgets={c.widgets} glow={c.glow} />
+      <Widgets widgets={c.widgets} glow={c.glow} races={draft.running?.races} />
       {c.rows.some((r) => !r.hidden) && (
         <div>
           {c.rows.filter((r) => !r.hidden).map((r, i) => (
