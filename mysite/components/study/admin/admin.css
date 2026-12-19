@@ -345,3 +345,31 @@ textarea.adm-in { height: auto; padding: 10px 12px; line-height: 1.5; resize: ve
 .adm-row.link { flex-wrap: wrap; row-gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #efece6; }
 .adm-row.link .h { order: 5; flex: 1 1 60%; margin-left: 28px; }
 .adm-row.link .adm-switch { order: 6; }
+
+/* Widgets */
+.adm-wg { border: 1px solid #e6e2da; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #fcfbf8; }
+.adm-wg-hd { display: flex; gap: 8px; align-items: center; }
+.adm-wg-hd .adm-in { flex: 1; }
+.adm-wg-hd .btns { display: flex; gap: 8px; flex: none; }
+.adm-wg-type { flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6b6458; background: #efebe3; border-radius: 999px; padding: 5px 10px; }
+.adm-wg-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-row.card { align-items: flex-start; }
+.adm-row.card textarea { resize: vertical; min-height: 40px; height: auto; padding: 8px 12px; line-height: 1.4; }
+.adm-row.event .d { flex: 0 0 88px; }
+.adm-row.event .a { flex: 1.2; }
+.adm-row.event .b { flex: 1.4; }
+.adm-photo { display: flex; gap: 10px; align-items: center; }
+.adm-photo img { width: 88px; height: 66px; object-fit: cover; border-radius: 8px; flex: none; background: #eee; }
+.adm-photo .fields { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.adm-photo .btns { display: flex; gap: 8px; flex: none; }
+.adm-in.warn { border-color: #d9a441; background: #fffaf0; }
+.adm-upload { position: relative; cursor: pointer; display: inline-flex; align-items: center; }
+.adm-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.adm-upload:focus-within { outline: 2px solid #1a1612; outline-offset: 2px; }
+.adm-upload.busy { opacity: 0.6; cursor: progress; }
+.pv-panel .wg { margin: 0; }
+@media (max-width: 1100px) {
+  .adm-row.event .d, .adm-row.event .a, .adm-row.event .b { flex: 1 1 140px; }
+  .adm-photo { flex-wrap: wrap; }
+  .adm-photo .fields { flex-basis: calc(100% - 100px); }
+}

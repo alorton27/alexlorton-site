@@ -1,4 +1,4 @@
-import { PANEL_IDS, type PanelContent, type Race, type Row, type StudyContent } from "./content";
+import { PANEL_IDS, type PanelContent, type Race, type Row, type StudyContent, type Widget } from "./content";
 
 /**
  * Normalises content coming from the admin (or the database) into the exact
@@ -8,7 +8,7 @@ import { PANEL_IDS, type PanelContent, type Race, type Row, type StudyContent } 
  */
 
 const LIMITS = { short: 120, title: 200, intro: 2000, cell: 300, url: 500 };
-const MAX = { stats: 6, rows: 40, sections: 8, races: 300 };
+const MAX = { stats: 6, rows: 40, sections: 8, races: 300, widgets: 12, buttons: 6, photos: 24, cards: 24, events: 40 };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -67,6 +67,73 @@ function races(v: unknown): Race[] {
     .filter((r) => r.race && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && /^\d{1,2}:\d{2}:\d{2}$/.test(r.time));
 }
 
+/** Photo sources: our own files ("/study/x.jpg") or https images (Supabase Storage uploads). */
+export function safeImage(v: unknown): string {
+  const s = safeUrl(v);
+  return s.startsWith("/") || /^https?:\/\//.test(s) ? s : "";
+}
+
+const list = (v: unknown, max: number): Obj[] => (Array.isArray(v) ? v.filter(isObj).slice(0, max) : []);
+
+function widgets(v: unknown): Widget[] {
+  const seen = new Set<string>();
+  return list(v, MAX.widgets)
+    .map((w, i): Widget | null => {
+      let id = typeof w.id === "string" && /^[a-z0-9-]{1,40}$/i.test(w.id) ? w.id : `w${i + 1}`;
+      if (seen.has(id)) id = `${id}-${i + 1}`;
+      seen.add(id);
+      const title = str(w.title, LIMITS.short);
+      const base = title ? { id, title } : { id };
+      switch (w.type) {
+        case "buttons":
+          return {
+            ...base,
+            type: "buttons",
+            buttons: list(w.buttons, MAX.buttons)
+              .map((b) => ({ label: str(b.label, 60), url: safeUrl(b.url) }))
+              .filter((b) => b.label && b.url),
+          };
+        case "carousel":
+          return {
+            ...base,
+            type: "carousel",
+            photos: list(w.photos, MAX.photos)
+              .map((p) => {
+                const photo: { src: string; alt: string; caption?: string } = { src: safeImage(p.src), alt: str(p.alt, 200) };
+                const caption = str(p.caption, 200);
+                if (caption) photo.caption = caption;
+                return photo;
+              })
+              .filter((p) => p.src),
+          };
+        case "cards":
+          return {
+            ...base,
+            type: "cards",
+            cards: list(w.cards, MAX.cards)
+              .map((c) => ({ front: str(c.front, 200), back: str(c.back, 400) }))
+              .filter((c) => c.front || c.back),
+          };
+        case "timeline":
+          return {
+            ...base,
+            type: "timeline",
+            events: list(w.events, MAX.events)
+              .map((e) => {
+                const ev: { date: string; title: string; detail?: string } = { date: str(e.date, 40), title: str(e.title, LIMITS.short) };
+                const detail = str(e.detail, LIMITS.cell);
+                if (detail) ev.detail = detail;
+                return ev;
+              })
+              .filter((e) => e.date || e.title),
+          };
+        default:
+          return null;
+      }
+    })
+    .filter((w): w is Widget => w !== null);
+}
+
 function panel(v: unknown, fb: PanelContent): PanelContent {
   if (!isObj(v)) return fb;
   const stats = Array.isArray(v.stats)
@@ -88,6 +155,9 @@ function panel(v: unknown, fb: PanelContent): PanelContent {
     cta: str(v.cta, LIMITS.short),
     ctaUrl: safeUrl(v.ctaUrl),
   };
+  if (Array.isArray(v.widgets) || fb.widgets) {
+    out.widgets = widgets(Array.isArray(v.widgets) ? v.widgets : fb.widgets);
+  }
   if (Array.isArray(v.races) || fb.races) {
     out.races = races(Array.isArray(v.races) ? v.races : fb.races);
   }

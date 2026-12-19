@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PanelContent, PanelId, Row } from "@/lib/study/content";
 import RaceChart from "./RaceChart";
+import Widgets from "./Widgets";
 
 type Props = {
   id: PanelId | "index";
@@ -92,6 +93,8 @@ export default function StudyPanel({ id, content: c, index, day, onSetDay, onOpe
           {index}
 
           {id === "running" && c.races && c.races.length > 1 && <RaceChart races={c.races} />}
+
+          <Widgets widgets={c.widgets} glow={c.glow} onOpen={onOpen} />
 
           {id === "contact" && <ContactForm />}
 

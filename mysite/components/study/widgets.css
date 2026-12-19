@@ -1,0 +1,81 @@
+/* Pop-out widgets. Dark panel surface; text uses the panel inks, colour only for accents. */
+.wg { display: flex; flex-direction: column; gap: 12px; }
+.wg-title { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+
+/* Buttons */
+.wg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.wg-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 236, 206, 0.24); background: rgba(255, 255, 255, 0.03); color: #f3ecdf;
+  font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.wg-btn:hover { border-color: rgba(255, 236, 206, 0.5); background: rgba(255, 255, 255, 0.07); }
+.wg-btn:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 2px; }
+
+/* Photo carousel */
+.wg-car { display: flex; flex-direction: column; gap: 10px; }
+.wg-car-track {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 14px;
+  overscroll-behavior-x: contain;
+}
+.wg-car-track::-webkit-scrollbar { display: none; }
+.wg-car-track:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 2px; }
+.wg-car-slide { flex: 0 0 100%; margin: 0; scroll-snap-align: start; display: flex; flex-direction: column; }
+.wg-car-slide img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: 14px; user-select: none; }
+.wg-car-slide figcaption { padding: 10px 4px 2px; font-size: 13px; line-height: 1.45; color: #b9b0a0; }
+.wg-car-nav { display: flex; align-items: center; justify-content: space-between; }
+.wg-car-arrow {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  border: 1px solid rgba(255, 236, 206, 0.22); background: none; color: #f3ecdf;
+}
+.wg-car-arrow:disabled { opacity: 0.3; cursor: default; }
+.wg-car-arrow:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 2px; }
+.wg-car-dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 70%; }
+.wg-car-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(243, 236, 223, 0.25); transition: background 0.2s; }
+.wg-car-dots span.on { background: #f3ecdf; }
+
+/* Flip cards */
+.wg-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wg-card {
+  position: relative; display: grid; width: 100%; height: 100%; min-height: 132px; padding: 0; border: 0; background: none; cursor: pointer;
+  perspective: 900px; color: inherit; font: inherit; text-align: left;
+}
+.wg-card .face {
+  grid-area: 1 / 1; border-radius: 14px; padding: 14px; box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.wg-card .front { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 236, 206, 0.16); }
+.wg-card .back { background: #f3ecdf; color: #1a1612; transform: rotateY(180deg); justify-content: center; }
+.wg-card.on .front { transform: rotateY(-180deg); }
+.wg-card.on .back { transform: rotateY(0deg); }
+.wg-card .q { font-family: var(--font-newsreader), Georgia, serif; font-size: 17px; line-height: 1.25; color: #f3ecdf; }
+.wg-card .hint { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.wg-card .a { font-size: 14px; line-height: 1.45; }
+.wg-card:hover .front { border-color: rgba(255, 236, 206, 0.36); }
+.wg-card:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 3px; border-radius: 14px; }
+.wg-cards li { display: flex; }
+
+/* Timeline */
+.wg-tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.wg-tl li { display: grid; grid-template-columns: 64px 14px 1fr; gap: 10px; position: relative; padding-bottom: 16px; }
+.wg-tl li:last-child { padding-bottom: 0; }
+.wg-tl .d { font-size: 13px; font-weight: 600; color: #b9b0a0; text-align: right; padding-top: 1px; font-variant-numeric: tabular-nums; }
+.wg-tl .dot { position: relative; }
+.wg-tl .dot::before { content: ""; position: absolute; left: 3px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--tl); box-shadow: 0 0 0 3px rgba(20, 17, 14, 0.9); }
+.wg-tl li:not(:last-child) .dot::after { content: ""; position: absolute; left: 6.5px; top: 14px; bottom: -6px; width: 1px; background: rgba(255, 236, 206, 0.2); }
+.wg-tl .t { display: flex; flex-direction: column; gap: 3px; }
+.wg-tl .t b { font-size: 15px; font-weight: 600; color: #f3ecdf; }
+.wg-tl .t span { font-size: 13px; line-height: 1.45; color: #b9b0a0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-card .face { transition: opacity 0.2s; }
+  .wg-card .back, .wg-card.on .front, .wg-card.on .back { transform: none; }
+  .wg-card .back { opacity: 0; }
+  .wg-card.on .front { opacity: 0; }
+  .wg-card.on .back { opacity: 1; }
+}
+@media (max-width: 380px) {
+  .wg-cards { grid-template-columns: 1fr; }
+}

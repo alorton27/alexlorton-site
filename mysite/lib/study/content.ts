@@ -15,6 +15,24 @@ export type Row = {
 export type Race = { race: string; date: string; time: string; note?: string };
 export type Section = { h: string; rows: Row[] };
 
+/* ── Widgets: optional blocks an admin can add to any pop-out ── */
+export type WidgetButton = { label: string; url: string };
+export type WidgetPhoto = { src: string; alt: string; caption?: string };
+export type WidgetCard = { front: string; back: string };
+export type WidgetEvent = { date: string; title: string; detail?: string };
+export type Widget =
+  | { id: string; type: "buttons"; title?: string; buttons: WidgetButton[] }
+  | { id: string; type: "carousel"; title?: string; photos: WidgetPhoto[] }
+  | { id: string; type: "cards"; title?: string; cards: WidgetCard[] }
+  | { id: string; type: "timeline"; title?: string; events: WidgetEvent[] };
+export type WidgetType = Widget["type"];
+export const WIDGET_TYPES: { type: WidgetType; label: string; help: string }[] = [
+  { type: "buttons", label: "Buttons", help: "A row of extra links" },
+  { type: "carousel", label: "Photo carousel", help: "Swipeable photos with captions" },
+  { type: "cards", label: "Flip cards", help: "Tap to reveal: trivia, Q&A, fun facts" },
+  { type: "timeline", label: "Timeline", help: "Dates and milestones, top to bottom" },
+];
+
 export type PanelContent = {
   kicker: string;
   title: string;
@@ -26,6 +44,8 @@ export type PanelContent = {
   sections?: Section[];
   /** Running only: marathon finishes for the chart. */
   races?: Race[];
+  /** Extra blocks shown after the highlights, in this order. */
+  widgets?: Widget[];
   cta: string;
   /** "#<panelId>" opens another panel (e.g. "#contact"); empty hides the button. */
   ctaUrl?: string;

@@ -111,3 +111,26 @@ export async function saveStudyContent(content: StudyContent, baseUpdatedAt: str
   }
   return updatedAt;
 }
+
+/* ── Photos for widgets: Supabase Storage, public bucket "site-media" ── */
+
+export const MEDIA_BUCKET = "site-media";
+
+/** Stores an image and returns its public URL. Server-only (uses the secret key). */
+export async function uploadMedia(bytes: ArrayBuffer, contentType: string, ext: string): Promise<string> {
+  const e = env();
+  if (!e.url || !e.service) throw new SaveError("Uploads are off: Supabase isn’t connected yet.", 503);
+  const d = new Date();
+  const path = `${e.row}/${d.getUTCFullYear()}/${crypto.randomUUID()}.${ext}`;
+  const res = await fetch(`${e.url}/storage/v1/object/${MEDIA_BUCKET}/${path}`, {
+    method: "POST",
+    headers: { ...headers(e.service), "content-type": contentType, "cache-control": "31536000", "x-upsert": "false" },
+    body: bytes,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    console.error("[site-media] upload failed:", res.status, await res.text().catch(() => ""));
+    throw new SaveError(`Storage refused the upload (${res.status}).`, 502);
+  }
+  return `${e.url}/storage/v1/object/public/${MEDIA_BUCKET}/${path}`;
+}

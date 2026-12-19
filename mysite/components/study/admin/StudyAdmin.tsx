@@ -5,6 +5,9 @@ import { signOut } from "next-auth/react";
 import { SECTIONS, type PanelContent, type Race, type Row, type SectionId, type StudyContent } from "@/lib/study/content";
 import RaceChart from "../RaceChart";
 import { safeUrl } from "@/lib/study/sanitize";
+import { IconBtn } from "./ui";
+import WidgetsEditor from "./WidgetsEditor";
+import Widgets from "../Widgets";
 import "./admin.css";
 
 type Props = {
@@ -323,6 +326,12 @@ function Editor({ id, draft, edit }: { id: SectionId; draft: StudyContent; edit:
         </Card>
       )}
 
+      {!isHome && (
+        <Card title="Widgets" help="Extra blocks in the pop-out, shown after the highlights in this order: buttons, photos, flip cards or a timeline.">
+          <WidgetsEditor widgets={c.widgets ?? []} onChange={(ws) => setP((p) => void (p.widgets = ws))} />
+        </Card>
+      )}
+
       {id === "running" && (
         <Card title="Marathon history" help="Plotted as a chart in the Running pop-out, with a table view. Date as YYYY-MM-DD, time as h:mm:ss. Races with a note are drawn fainter (for example, a race you paced).">
           <RacesEditor races={c.races ?? []} onChange={(races) => setP((p) => void (p.races = races))} />
@@ -549,17 +558,6 @@ function LinkField({ label, value, onChange }: { label: string; value: string; o
   );
 }
 
-function IconBtn({ kind, label, onClick, disabled }: { kind: "up" | "down" | "del"; label: string; onClick: () => void; disabled?: boolean }) {
-  const d = { up: "M3 9l4-4 4 4", down: "M3 5l4 4 4-4", del: "M2.5 4h9M5.5 4V2.5h3V4M4 4l.6 7.5h4.8L10 4" }[kind];
-  return (
-    <button type="button" className={`adm-icon ${kind}`} aria-label={label} onClick={onClick} disabled={disabled}>
-      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-        <path d={d} stroke={kind === "del" ? "#9A4A3A" : "#45433D"} strokeWidth={kind === "del" ? 1.5 : 1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  );
-}
-
 /* ───────────── Preview ───────────── */
 
 function Preview({ id, draft }: { id: SectionId; draft: StudyContent }) {
@@ -619,6 +617,7 @@ function Preview({ id, draft }: { id: SectionId; draft: StudyContent }) {
         </div>
       ))}
       {id === "running" && c.races && c.races.length > 1 && <RaceChart races={c.races} />}
+      <Widgets widgets={c.widgets} glow={c.glow} />
       {c.rows.some((r) => !r.hidden) && (
         <div>
           {c.rows.filter((r) => !r.hidden).map((r, i) => (
