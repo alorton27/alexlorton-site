@@ -2,17 +2,20 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { PanelContent, PanelId, Row } from "@/lib/study/content";
+import RaceChart from "./RaceChart";
 
 type Props = {
-  id: PanelId;
+  id: PanelId | "index";
   content: PanelContent;
+  /** For the Browse-as-a-list pop-out: the list to show under the intro. */
+  index?: React.ReactNode;
   day: boolean;
   onSetDay: (day: boolean) => void;
   onOpen: (id: PanelId) => void;
   onClose: () => void;
 };
 
-export default function StudyPanel({ id, content: c, day, onSetDay, onOpen, onClose }: Props) {
+export default function StudyPanel({ id, content: c, index, day, onSetDay, onOpen, onClose }: Props) {
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -86,6 +89,10 @@ export default function StudyPanel({ id, content: c, day, onSetDay, onOpen, onCl
             </div>
           )}
 
+          {index}
+
+          {id === "running" && c.races && c.races.length > 1 && <RaceChart races={c.races} />}
+
           {id === "contact" && <ContactForm />}
 
           {sections.length > 0 && (
@@ -99,7 +106,7 @@ export default function StudyPanel({ id, content: c, day, onSetDay, onOpen, onCl
             </div>
           )}
 
-          {c.rows.length > 0 && <Rows rows={c.rows} />}
+          <Rows rows={c.rows} />
 
           {id === "about" && (
             <div className="study-sky">
@@ -123,9 +130,11 @@ export default function StudyPanel({ id, content: c, day, onSetDay, onOpen, onCl
 }
 
 function Rows({ rows }: { rows: Row[] }) {
+  const shown = rows.filter((r) => !r.hidden);
+  if (!shown.length) return null;
   return (
     <ul className="study-rows">
-      {rows.map((r, i) => {
+      {shown.map((r, i) => {
         const inner = (
           <>
             <span className="a">{r.a}</span>

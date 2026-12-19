@@ -1,4 +1,4 @@
-import { PANEL_IDS, type PanelContent, type Row, type StudyContent } from "./content";
+import { PANEL_IDS, type PanelContent, type Race, type Row, type StudyContent } from "./content";
 
 /**
  * Normalises content coming from the admin (or the database) into the exact
@@ -8,7 +8,7 @@ import { PANEL_IDS, type PanelContent, type Row, type StudyContent } from "./con
  */
 
 const LIMITS = { short: 120, title: 200, intro: 2000, cell: 300, url: 500 };
-const MAX = { stats: 6, rows: 40, sections: 8 };
+const MAX = { stats: 6, rows: 40, sections: 8, races: 300 };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -47,9 +47,24 @@ function rows(v: unknown, max = MAX.rows): Row[] {
       const row: Row = { a: str(r.a, LIMITS.cell), b: str(r.b, LIMITS.cell) };
       const href = safeUrl(r.href);
       if (href) row.href = href;
+      if (r.hidden === true) row.hidden = true;
       return row;
     })
     .filter((r) => r.a || r.b);
+}
+
+function races(v: unknown): Race[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter(isObj)
+    .slice(0, MAX.races)
+    .map((r) => {
+      const race: Race = { race: str(r.race, LIMITS.short), date: str(r.date, 10), time: str(r.time, 8) };
+      const note = str(r.note, 80);
+      if (note) race.note = note;
+      return race;
+    })
+    .filter((r) => r.race && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && /^\d{1,2}:\d{2}:\d{2}$/.test(r.time));
 }
 
 function panel(v: unknown, fb: PanelContent): PanelContent {
@@ -73,6 +88,9 @@ function panel(v: unknown, fb: PanelContent): PanelContent {
     cta: str(v.cta, LIMITS.short),
     ctaUrl: safeUrl(v.ctaUrl),
   };
+  if (Array.isArray(v.races) || fb.races) {
+    out.races = races(Array.isArray(v.races) ? v.races : fb.races);
+  }
   if (Array.isArray(v.sections) || fb.sections) {
     const src = Array.isArray(v.sections) ? v.sections : fb.sections ?? [];
     out.sections = src

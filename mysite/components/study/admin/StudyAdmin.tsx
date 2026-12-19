@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { signOut } from "next-auth/react";
-import { SECTIONS, type PanelContent, type Row, type SectionId, type StudyContent } from "@/lib/study/content";
+import { SECTIONS, type PanelContent, type Race, type Row, type SectionId, type StudyContent } from "@/lib/study/content";
+import RaceChart from "../RaceChart";
 import { safeUrl } from "@/lib/study/sanitize";
 import "./admin.css";
 
@@ -303,14 +304,28 @@ function Editor({ id, draft, edit }: { id: SectionId; draft: StudyContent; edit:
       )}
 
       {!isHome && !isContact && !isBooks && (
-        <Card title={ROWS_TITLE[id] ?? "List"} help="Shown as a list in the pop-out. Use the arrows to reorder.">
+        <Card
+          title={ROWS_TITLE[id] ?? "List"}
+          help={
+            id === "lab"
+              ? "Each project’s page is live only while it’s Shown. Hidden projects disappear from the study and their pages show “not found” to visitors; you still see them while signed in."
+              : "Shown as a list in the pop-out. Use the arrows to reorder."
+          }
+        >
           <RowsEditor
             rows={c.rows ?? []}
             labels={["Name", "Detail"]}
             withLink={ROWS_WITH_LINKS.includes(id)}
+            withToggle={id === "lab"}
             onChange={(rows) => setP((p) => void (p.rows = rows))}
             addLabel="+ Add item"
           />
+        </Card>
+      )}
+
+      {id === "running" && (
+        <Card title="Marathon history" help="Plotted as a chart in the Running pop-out, with a table view. Date as YYYY-MM-DD, time as h:mm:ss. Races with a note are drawn fainter (for example, a race you paced).">
+          <RacesEditor races={c.races ?? []} onChange={(races) => setP((p) => void (p.races = races))} />
         </Card>
       )}
 
@@ -349,12 +364,14 @@ function RowsEditor({
   rows,
   labels,
   withLink = false,
+  withToggle = false,
   onChange,
   addLabel,
 }: {
   rows: Row[];
   labels: [string, string];
   withLink?: boolean;
+  withToggle?: boolean;
   onChange: (rows: Row[]) => void;
   addLabel: string;
 }) {
@@ -369,7 +386,7 @@ function RowsEditor({
   return (
     <>
       {rows.map((r, i) => (
-        <div className={`adm-row${withLink ? " link" : ""}`} key={i}>
+        <div className={`adm-row${withLink ? " link" : ""}${r.hidden ? " off" : ""}`} key={i}>
           <span className="n">{i + 1}</span>
           <input
             className="adm-in a"
@@ -397,6 +414,21 @@ function RowsEditor({
               onChange={(e) => set(i, { href: e.target.value || undefined })}
             />
           )}
+          {withToggle && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!r.hidden}
+              aria-label={`${r.a || `Item ${i + 1}`}: visible`}
+              className="adm-switch"
+              onClick={() => set(i, { hidden: r.hidden ? undefined : true })}
+            >
+              <span className="track" aria-hidden="true">
+                <span className="knob" />
+              </span>
+              {r.hidden ? "Hidden" : "Shown"}
+            </button>
+          )}
           <span className="btns">
             <IconBtn kind="up" label={`Move ${labels[0].toLowerCase()} ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)} />
             <IconBtn kind="down" label={`Move ${labels[0].toLowerCase()} ${i + 1} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)} />
@@ -407,6 +439,55 @@ function RowsEditor({
       <button type="button" className="adm-add" onClick={() => onChange([...rows, { a: "", b: "" }])}>
         {addLabel}
       </button>
+    </>
+  );
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^\d{1,2}:\d{2}:\d{2}$/;
+
+function RacesEditor({ races, onChange }: { races: Race[]; onChange: (races: Race[]) => void }) {
+  const set = (i: number, patch: Partial<Race>) => onChange(races.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  // Newest first is easiest to edit; the chart sorts by date itself.
+  const order = races.map((r, i) => i).sort((a, b) => (races[b].date || "9999").localeCompare(races[a].date || "9999"));
+  return (
+    <>
+      <div className="adm-races">
+        {order.map((i) => {
+          const r = races[i];
+          return (
+            <div className="adm-row race" key={i}>
+              <input className="adm-in a" aria-label={`Race ${i + 1} name`} placeholder="Race" value={r.race} maxLength={120} onChange={(e) => set(i, { race: e.target.value })} />
+              <input
+                className={`adm-in d${r.date && !DATE_RE.test(r.date) ? " bad" : ""}`}
+                type="date"
+                aria-label={`Race ${i + 1} date`}
+                value={r.date}
+                onChange={(e) => set(i, { date: e.target.value })}
+              />
+              <input
+                className={`adm-in t${r.time && !TIME_RE.test(r.time) ? " bad" : ""}`}
+                aria-label={`Race ${i + 1} finish time`}
+                placeholder="2:45:00"
+                inputMode="numeric"
+                value={r.time}
+                maxLength={8}
+                onChange={(e) => set(i, { time: e.target.value })}
+              />
+              <input className="adm-in nt" aria-label={`Race ${i + 1} note`} placeholder="Note (optional)" value={r.note ?? ""} maxLength={80} onChange={(e) => set(i, { note: e.target.value || undefined })} />
+              <span className="btns">
+                <IconBtn kind="del" label={`Remove race ${i + 1}`} onClick={() => onChange(races.filter((_, j) => j !== i))} />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" className="adm-add" onClick={() => onChange([{ race: "", date: "", time: "" }, ...races])}>
+        + Add race
+      </button>
+      {races.some((r) => !DATE_RE.test(r.date) || !TIME_RE.test(r.time)) && (
+        <p className="adm-note">Races without a valid date and time are left out when you publish.</p>
+      )}
     </>
   );
 }
@@ -537,9 +618,10 @@ function Preview({ id, draft }: { id: SectionId; draft: StudyContent }) {
           ))}
         </div>
       ))}
-      {c.rows.length > 0 && (
+      {id === "running" && c.races && c.races.length > 1 && <RaceChart races={c.races} />}
+      {c.rows.some((r) => !r.hidden) && (
         <div>
-          {c.rows.map((r, i) => (
+          {c.rows.filter((r) => !r.hidden).map((r, i) => (
             <div className="r" key={i}>
               <span>{r.a}</span>
               <span>{r.b}</span>

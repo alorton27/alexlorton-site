@@ -319,3 +319,29 @@ textarea.adm-in { height: auto; padding: 10px 12px; line-height: 1.5; resize: ve
   .adm-pubbar .adm-btn { height: 48px; }
   .adm-pubbar .adm-btn-solid { flex: 1; }
 }
+
+/* Visibility switch (Projects) */
+.adm-switch { display: inline-flex; align-items: center; gap: 8px; flex: none; min-width: 92px; height: 36px; padding: 0 6px; border: 0; background: none; font: inherit; font-size: 13px; color: #3a362f; cursor: pointer; border-radius: 8px; }
+.adm-switch:focus-visible { outline: 2px solid #1a1612; outline-offset: 2px; }
+.adm-switch .track { width: 34px; height: 20px; border-radius: 999px; background: #2f7d4f; position: relative; transition: background 0.2s; }
+.adm-switch .knob { position: absolute; top: 2px; left: 16px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left 0.2s; }
+.adm-switch[aria-checked="false"] { color: #8a8478; }
+.adm-switch[aria-checked="false"] .track { background: #c9c4ba; }
+.adm-switch[aria-checked="false"] .knob { left: 2px; }
+.adm-row.off .adm-in { opacity: 0.55; }
+
+/* Races editor */
+.adm-races { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow: auto; padding-right: 4px; }
+.adm-row.race .a { flex: 1.6; }
+.adm-row.race .d { flex: 0 0 150px; }
+.adm-row.race .t { flex: 0 0 86px; font-variant-numeric: tabular-nums; }
+.adm-row.race .nt { flex: 1; }
+.pv-panel .study-chart { margin: 0; }
+@media (max-width: 1100px) {
+  .adm-row.race .a { flex: 1 1 100%; }
+  .adm-row.race .d, .adm-row.race .t, .adm-row.race .nt { flex: 1 1 120px; }
+}
+/* Projects rows: name, detail and arrows on top; link and visibility switch beneath */
+.adm-row.link { flex-wrap: wrap; row-gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #efece6; }
+.adm-row.link .h { order: 5; flex: 1 1 60%; margin-left: 28px; }
+.adm-row.link .adm-switch { order: 6; }

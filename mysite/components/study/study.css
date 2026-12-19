@@ -2,30 +2,63 @@
    (1440x900) multiplied by --u, so the whole room scales as one picture. */
 
 .study-root {
+  --vh: max(100dvh, 560px);
   position: relative;
-  height: 100dvh;
-  min-height: 560px;
+  height: var(--vh);
   overflow: hidden;
   /* Matches the top of the wall, for the band above the room on boxy screens */
-  background: #1f2226;
+  background: #0e0f10;
   color: #f6f4ef;
   font-family: var(--font-inter), system-ui, sans-serif;
 }
 
-/* A 16:10 box that covers the viewport, but never crops more than ~10% off the
-   sides: on boxier screens it sits on the floor and the dark wall shows above.
-   When it is taller than the viewport it is centred vertically instead. */
+/* The whole 16:10 room always fits ("contain"): on wide screens it fills the
+   height and the wall, wainscoting and floor carry on to the sides; on boxier
+   screens it fills the width and sits on the floor with dark wall above. */
 .study-stage {
-  --sw: max(100vw, min(160dvh, 110vw));
+  --sw: min(100vw, calc(var(--vh) * 1.6));
   --sh: calc(var(--sw) * 0.625);
   position: absolute;
   left: 50%;
-  top: max(calc(100dvh - var(--sh)), calc((100dvh - var(--sh)) / 2));
+  top: calc(var(--vh) - var(--sh));
   width: var(--sw);
   height: var(--sh);
   transform: translateX(-50%);
   container-type: size;
 }
+
+/* Side extensions: colour bands sampled from the scene's left/right edges, aligned
+   to the room's height so the wall, rails and floor run on without a seam. */
+.study-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--vh) - min(var(--vh), 62.5vw));
+  height: min(var(--vh), 62.5vw);
+  pointer-events: none;
+}
+.study-fill.on {
+  background: linear-gradient(
+    to bottom,
+    #0e0f10 0%, #131517 1.2%, #1a1c1e 10.5%, #202225 20.5%, #26282c 31.4%, #2d2f32 48.4%,
+    #cccdce 48.45%, #bbbcbf 49.1%, #87898d 50.2%, #949799 51.4%, #909397 57.3%, #85888a 64.7%, #7f8185 71.05%,
+    #c5c6c7 71.1%, #afb1b2 72.7%, #8a8d90 75.4%,
+    #4a3a28 75.5%, #5c4a34 80%, #4f402e 88%, #3c2f20 95%, #241a0f 100%
+  );
+  opacity: var(--lamp-on);
+}
+.study-fill.off {
+  background: linear-gradient(
+    to bottom,
+    #06080a 0%, #0a0c11 11.3%, #0f1218 33.9%, #111419 48.4%,
+    #535559 48.45%, #45484c 49.4%, #35383c 50.4%, #3d4045 51.4%, #363a3e 71.05%,
+    #505156 71.1%, #494b50 72.1%, #3b3e43 75.4%,
+    #1d1815 75.5%, #272019 78%, #201b15 90%, #161411 100%
+  );
+  opacity: var(--lamp-off);
+}
+.study-fill { transition: opacity 0.5s; }
+
 .study-units {
   position: absolute;
   inset: 0;
@@ -347,11 +380,44 @@
 }
 .study-seg button[aria-pressed="true"] { background: #f3ecdf; color: #17130f; }
 
+/* "In the study" list (phone page and Browse-as-a-list pop-out) */
+.study-explore-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #1a1b1e;
+}
+.study-explore-list li + li { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.study-explore-list button {
+  width: 100%;
+  min-height: 60px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font-family: inherit;
+}
+.study-explore-list button:hover, .study-explore-list button:active { background: rgba(255, 255, 255, 0.05); }
+.study-explore-list button:focus-visible { outline: 2px solid #ffd98a; outline-offset: -2px; }
+.study-explore-list .t { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.study-explore-list .l { font-weight: 600; font-size: 16px; color: #f6f4ef; }
+.study-explore-list .w { font-size: 13px; color: #a8a397; }
+
+.study-panel .study-explore-list { background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 236, 206, 0.14); }
+
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .study-dot::after, .study-svg .steam, .study-panel { animation: none; }
-  .study-root .obj, .study-pennant, .study-tag, .study-svg [data-lamp], .study-svg [data-day] { transition: none; }
+  .study-fill, .study-root .obj, .study-pennant, .study-tag, .study-svg [data-lamp], .study-svg [data-day] { transition: none; }
 }
 
 @media (max-width: 1180px) {
@@ -363,6 +429,7 @@
 /* ───────────── Phone (≤768px): a scrolling page with a swipeable room ───────────── */
 @media (max-width: 768px) {
   .study-root {
+    --vh: auto;
     height: auto;
     min-height: 100dvh;
     overflow: visible;
@@ -370,6 +437,7 @@
     background: #111214;
   }
   .study-phone-only { display: block; }
+  .study-fill { display: none; }
   .study-desk-only { display: none !important; }
 
   .study-phonebar {
@@ -465,36 +533,6 @@
     text-transform: uppercase;
     color: #b9b0a0;
   }
-  .study-explore ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    overflow: hidden;
-    background: #1a1b1e;
-  }
-  .study-explore li + li { border-top: 1px solid rgba(255, 255, 255, 0.07); }
-  .study-explore button {
-    width: 100%;
-    min-height: 60px;
-    border: 0;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    cursor: pointer;
-    text-align: left;
-    color: inherit;
-    font-family: inherit;
-  }
-  .study-explore button:active { background: rgba(255, 255, 255, 0.04); }
-  .study-explore button:focus-visible { outline: 2px solid #ffd98a; outline-offset: -2px; }
-  .study-explore .t { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .study-explore .l { font-weight: 600; font-size: 16px; color: #f6f4ef; }
-  .study-explore .w { font-size: 13px; color: #a8a397; }
-
   .study-phonefoot {
     display: flex;
     align-items: center;
@@ -575,3 +613,4 @@
 @media (min-width: 641px) and (max-width: 768px) {
   .study-swipe { display: none; }
 }
+

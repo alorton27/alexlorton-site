@@ -5,7 +5,7 @@ import Link from "next/link";
 import { SCENE_SVG } from "./scene-svg";
 import StudyPanel from "./StudyPanel";
 import hotspotData from "@/content/study-hotspots.json";
-import { PANEL_IDS, type PanelId, type StudyContent } from "@/lib/study/content";
+import { PANEL_IDS, type PanelContent, type PanelId, type StudyContent } from "@/lib/study/content";
 import "./study.css";
 
 type SpotId = PanelId | "lamp";
@@ -30,6 +30,39 @@ const EXPLORE: [PanelId, string, string][] = [
   ["lab", "Projects", "Filing cabinet"],
   ["contact", "Get in touch", "Inbox tray"],
 ];
+/** The "In the study" list: used under the room on phones and in the Browse-as-a-list pop-out. */
+export function ExploreList({ content, onOpen }: { content: StudyContent; onOpen: (id: PanelId) => void }) {
+  return (
+    <ul className="study-explore-list">
+      {EXPLORE.map(([id, fallback, where]) => (
+        <li key={id}>
+          <button type="button" aria-haspopup="dialog" onClick={() => onOpen(id)}>
+            <span className="t">
+              <span className="l">{content[id]?.kicker || fallback}</span>
+              <span className="w">{where}</span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M6 3l5 5-5 5" stroke="#B9B0A0" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The Browse-as-a-list pop-out's header text. */
+const INDEX_PANEL: PanelContent = {
+  kicker: "In the study",
+  title: "Everything in the room.",
+  intro: "Prefer a list? Pick anything to open it.",
+  accent: "#8A5A00",
+  glow: "#E9C88E",
+  stats: [],
+  rows: [],
+  cta: "",
+};
+
 const ADMIN_URL = "/login?callbackUrl=/dashboard/study";
 
 /** Scene-pixel box → CSS vars consumed by .study-abs */
@@ -59,7 +92,7 @@ function nycIsDay(): boolean {
 }
 
 export default function StudyScene({ content }: { content: StudyContent }) {
-  const [open, setOpen] = useState<PanelId | null>(null);
+  const [open, setOpen] = useState<PanelId | "index" | null>(null);
   const [hover, setHover] = useState<SpotId | null>(null);
   const [lamp, setLamp] = useState(true);
   const [day, setDay] = useState(false);
@@ -94,7 +127,7 @@ export default function StudyScene({ content }: { content: StudyContent }) {
     };
   }, [open]);
 
-  const openPanel = useCallback((id: PanelId) => {
+  const openPanel = useCallback((id: PanelId | "index") => {
     if (!lastTrigger.current && document.activeElement instanceof HTMLElement) {
       lastTrigger.current = document.activeElement;
     }
@@ -123,7 +156,7 @@ export default function StudyScene({ content }: { content: StudyContent }) {
   } as CSSProperties;
 
   const career = content.career;
-  const panel = open ? content[open] : null;
+  const panel = open === "index" ? INDEX_PANEL : open ? content[open] : null;
 
   return (
     <div className="study-root" style={vars}>
@@ -147,6 +180,9 @@ export default function StudyScene({ content }: { content: StudyContent }) {
           </svg>
         </button>
       </header>
+
+      <div className="study-fill on" aria-hidden="true" />
+      <div className="study-fill off" aria-hidden="true" />
 
       <div className="study-hero">
       <div className="study-strip" ref={strip}>
@@ -267,29 +303,15 @@ export default function StudyScene({ content }: { content: StudyContent }) {
           <button className="study-btn study-btn-solid" onClick={() => openPanel("contact")}>
             Say hello
           </button>
-          <Link className="study-btn study-btn-ghost study-desk-only" href="/about">
+          <button className="study-btn study-btn-ghost study-desk-only" aria-haspopup="dialog" onClick={() => openPanel("index")}>
             Browse as a list
-          </Link>
+          </button>
         </div>
       </section>
 
       <section className="study-explore study-phone-only" aria-labelledby="study-explore-h">
         <h2 id="study-explore-h">In the study</h2>
-        <ul>
-          {EXPLORE.map(([id, fallback, where]) => (
-            <li key={id}>
-              <button type="button" aria-haspopup="dialog" onClick={() => openPanel(id)}>
-                <span className="t">
-                  <span className="l">{content[id]?.kicker || fallback}</span>
-                  <span className="w">{where}</span>
-                </span>
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M6 3l5 5-5 5" stroke="#B9B0A0" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ExploreList content={content} onOpen={openPanel} />
       </section>
 
       <footer className="study-phonefoot study-phone-only">
@@ -311,6 +333,7 @@ export default function StudyScene({ content }: { content: StudyContent }) {
         <StudyPanel
           id={open}
           content={panel}
+          index={open === "index" ? <ExploreList content={content} onOpen={openPanel} /> : undefined}
           day={day}
           onSetDay={setDay}
           onOpen={openPanel}

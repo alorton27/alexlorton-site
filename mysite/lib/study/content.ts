@@ -4,7 +4,15 @@ import seed from "@/content/site-content.json";
 export const SEED_CONTENT = seed as StudyContent;
 
 export type Stat = { v: string; k: string };
-export type Row = { a: string; b: string; href?: string };
+export type Row = {
+  a: string;
+  b: string;
+  href?: string;
+  /** Projects only: hidden items are left out of the panel, and their page 404s for visitors. */
+  hidden?: boolean;
+};
+/** One marathon finish, for the Running chart. date is YYYY-MM-DD, time h:mm:ss. */
+export type Race = { race: string; date: string; time: string; note?: string };
 export type Section = { h: string; rows: Row[] };
 
 export type PanelContent = {
@@ -16,6 +24,8 @@ export type PanelContent = {
   stats: Stat[];
   rows: Row[];
   sections?: Section[];
+  /** Running only: marathon finishes for the chart. */
+  races?: Race[];
   cta: string;
   /** "#<panelId>" opens another panel (e.g. "#contact"); empty hides the button. */
   ctaUrl?: string;

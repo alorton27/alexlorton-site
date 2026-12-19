@@ -6,6 +6,8 @@ import Image from "next/image";
 import { useState, useRef } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 
+export type FunLink = { href: string; label: string };
+
 /** Shared link styling */
 const NavLink = ({
   href,
@@ -23,7 +25,7 @@ const NavLink = ({
 );
 
 /** Desktop Fun dropdown with hover bridge and gentle close delay */
-function FunMenu() {
+function FunMenu({ links }: { links: FunLink[] }) {
   const [open, setOpen] = useState(false);
   const closeT = useRef<number | null>(null);
 
@@ -56,49 +58,17 @@ function FunMenu() {
         // pt-2 = small "hover bridge" so there's no dead zone between button and menu
         <div className="absolute left-0 top-full pt-2">
           <div className="rounded-xl border bg-white dark:bg-neutral-900 shadow-lg p-2 w-48">
-            <Link
-              href="/fun/relax"
-              role="menuitem"
-              className="block px-3 py-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              onClick={() => setOpen(false)}
-            >
-              Relax
-            </Link>
-
-            {/* NEW: Timer */}
-            <Link
-              href="/fun/timer"
-              role="menuitem"
-              className="block px-3 py-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              onClick={() => setOpen(false)}
-            >
-              Timer
-            </Link>
-
-            <Link
-              href="/fun/whiteboard"
-              role="menuitem"
-              className="block px-3 py-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              onClick={() => setOpen(false)}
-            >
-              White Board
-            </Link>
-            <Link
-              href="/fun/game"
-              role="menuitem"
-              className="block px-3 py-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              onClick={() => setOpen(false)}
-            >
-              Game
-            </Link>
-            <Link
-              href="/fun/pizza-party"
-              role="menuitem"
-              className="block px-3 py-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              onClick={() => setOpen(false)}
-            >
-              Pizza Party
-            </Link>
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                role="menuitem"
+                className="block px-3 py-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                onClick={() => setOpen(false)}
+              >
+                {l.label}
+              </Link>
+            ))}
           </div>
         </div>
       )}
@@ -106,7 +76,7 @@ function FunMenu() {
   );
 }
 
-export default function Header() {
+export default function Header({ fun }: { fun: FunLink[] }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -139,7 +109,7 @@ export default function Header() {
           <NavLink href="/about">About</NavLink>
           <NavLink href="/contact">Contact</NavLink>
           <NavLink href="/blog">Blog</NavLink>
-          <FunMenu />
+          {fun.length > 0 && <FunMenu links={fun} />}
           <NavLink href="/login">Sign In</NavLink>
         </nav>
 
@@ -163,51 +133,25 @@ export default function Header() {
             <NavLink href="/blog">Blog</NavLink>
 
             {/* Mobile Fun group */}
-            <details className="[&_summary]:list-none">
-              <summary className="px-3 py-2 rounded-lg text-sm font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 inline-flex items-center gap-1 cursor-pointer">
-                Fun <ChevronDown size={16} />
-              </summary>
-              <div className="ml-2 grid gap-1 py-1">
-                <Link
-                  href="/fun/relax"
-                  className="px-3 py-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                  onClick={() => setOpen(false)}
-                >
-                  Relax
-                </Link>
-
-                {/* NEW: Timer */}
-                <Link
-                  href="/fun/timer"
-                  className="px-3 py-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                  onClick={() => setOpen(false)}
-                >
-                  Timer
-                </Link>
-
-                <Link
-                  href="/fun/whiteboard"
-                  className="px-3 py-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                  onClick={() => setOpen(false)}
-                >
-                  White Board
-                </Link>
-                <Link
-                  href="/fun/game"
-                  className="px-3 py-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                  onClick={() => setOpen(false)}
-                >
-                  Game
-                </Link>
-                <Link
-                  href="/fun/pizza-party"
-                  className="px-3 py-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                  onClick={() => setOpen(false)}
-                >
-                  Pizza Party
-                </Link>
-              </div>
-            </details>
+            {fun.length > 0 && (
+              <details className="[&_summary]:list-none">
+                <summary className="px-3 py-2 rounded-lg text-sm font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 inline-flex items-center gap-1 cursor-pointer">
+                  Fun <ChevronDown size={16} />
+                </summary>
+                <div className="ml-2 grid gap-1 py-1">
+                  {fun.map((l) => (
+                    <Link
+                      key={l.href}
+                      href={l.href}
+                      className="px-3 py-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                      onClick={() => setOpen(false)}
+                    >
+                      {l.label}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            )}
 
             <NavLink href="/login">Sign In</NavLink>
           </div>

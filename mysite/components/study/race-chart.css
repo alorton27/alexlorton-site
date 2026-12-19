@@ -1,0 +1,22 @@
+/* Marathon chart (Running panel) */
+.study-chart { margin: 0; border: 1px solid rgba(255, 236, 206, 0.14); border-radius: 14px; padding: 14px 14px 10px; background: rgba(255, 255, 255, 0.03); }
+.study-chart figcaption { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #b9b0a0; margin-bottom: 8px; }
+.study-chart-toggle { background: none; border: 1px solid rgba(255, 236, 206, 0.2); color: #f3ecdf; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.study-chart-toggle:hover, .study-chart-toggle:focus-visible { border-color: rgba(255, 236, 206, 0.5); }
+.study-chart-plot { position: relative; }
+.study-chart-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.study-chart .tick { font-size: 10.5px; fill: #8f877a; font-variant-numeric: tabular-nums; }
+.study-chart figcaption .sub { color: #8f877a; }
+.study-chart .pr-label { font-size: 11px; font-weight: 700; fill: #f3ecdf; paint-order: stroke; stroke: #16130f; stroke-width: 3px; }
+.study-chart circle[tabindex]:focus-visible { stroke: #f3ecdf; stroke-width: 1.5; }
+.study-chart-tip { position: absolute; pointer-events: none; background: #f3ecdf; color: #1a1612; border-radius: 8px; padding: 6px 9px; font-size: 12px; line-height: 1.35; white-space: nowrap; display: flex; flex-direction: column; box-shadow: 0 6px 18px rgba(0,0,0,.35); z-index: 2; }
+.study-chart-tip strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.study-chart-tip span { color: #5a5248; }
+.study-chart-table { max-height: 260px; overflow: auto; }
+.study-chart-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.study-chart-table th { text-align: left; font-weight: 600; color: #b9b0a0; position: sticky; top: 0; background: #1b1814; padding: 6px 4px; }
+.study-chart-table td { padding: 6px 4px; border-top: 1px solid rgba(255, 236, 206, 0.08); font-variant-numeric: tabular-nums; }
+.study-chart-table td:last-child, .study-chart-table th:last-child { text-align: right; white-space: nowrap; }
+.study-chart-table td:nth-child(2) { white-space: nowrap; color: #b9b0a0; }
+.study-chart-table .note { color: #8f877a; }
+.study-chart-table .pr { color: #ee6f3f; font-weight: 700; }
