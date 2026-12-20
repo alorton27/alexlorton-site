@@ -8,7 +8,7 @@ import { PANEL_IDS, type PanelContent, type Race, type Row, type StudyContent, t
  */
 
 const LIMITS = { short: 120, title: 200, intro: 2000, cell: 300, url: 500 };
-const MAX = { stats: 6, rows: 40, sections: 8, races: 300, widgets: 12, buttons: 6, photos: 24, cards: 100, events: 40 };
+const MAX = { stats: 6, rows: 40, sections: 8, races: 300, widgets: 12, buttons: 6, photos: 24, cards: 100, quotes: 100, places: 250, events: 40 };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -114,6 +114,19 @@ function widgets(v: unknown): Widget[] {
               .map((c) => ({ front: str(c.front, 200), back: str(c.back, 400) }))
               .filter((c) => c.front || c.back),
           };
+        case "quotes":
+          return {
+            ...base,
+            type: "quotes",
+            quotes: list(w.quotes, MAX.quotes)
+              .map((q) => ({ text: str(q.text, 600), by: str(q.by, 120) }))
+              .filter((q) => q.text),
+          };
+        case "travelmap": {
+          const raw = Array.isArray(w.places) ? w.places : [];
+          const places = [...new Set(raw.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 60)).filter(Boolean))].slice(0, MAX.places);
+          return { ...base, type: "travelmap", places };
+        }
         case "timeline":
           return {
             ...base,

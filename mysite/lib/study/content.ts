@@ -20,11 +20,14 @@ export type WidgetButton = { label: string; url: string };
 export type WidgetPhoto = { src: string; alt: string; caption?: string };
 export type WidgetCard = { front: string; back: string };
 export type WidgetEvent = { date: string; title: string; detail?: string };
+export type WidgetQuote = { text: string; by: string };
 export type Widget =
   | { id: string; type: "buttons"; title?: string; buttons: WidgetButton[] }
   | { id: string; type: "carousel"; title?: string; photos: WidgetPhoto[] }
   | { id: string; type: "cards"; title?: string; cards: WidgetCard[] }
   | { id: string; type: "timeline"; title?: string; events: WidgetEvent[] }
+  | { id: string; type: "quotes"; title?: string; quotes: WidgetQuote[] }
+  | { id: string; type: "travelmap"; title?: string; places: string[] }
   /* Live widgets: they fill themselves in */
   | { id: string; type: "countdown"; title?: string; label: string; date: string; time?: string; url?: string }
   | { id: string; type: "posts"; title?: string; count: number }
@@ -37,6 +40,8 @@ export const WIDGET_TYPES: { type: WidgetType; label: string; help: string }[] =
   { type: "carousel", label: "Photo carousel", help: "Swipeable photos with captions" },
   { type: "cards", label: "Flip cards", help: "Tap to reveal: trivia, Q&A, fun facts" },
   { type: "timeline", label: "Timeline", help: "Dates and milestones, top to bottom" },
+  { type: "quotes", label: "Quotes", help: "A deck of quotes with who said them" },
+  { type: "travelmap", label: "Travel map", help: "A world map with the countries you’ve visited" },
   { type: "countdown", label: "Countdown", help: "Days until a race, trip or game" },
   { type: "posts", label: "Latest posts", help: "Your newest Substack posts, updated automatically" },
   { type: "gameday", label: "Ohio State score", help: "Last result and next game, updated automatically" },

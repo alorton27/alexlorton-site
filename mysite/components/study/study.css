@@ -144,6 +144,7 @@
   border-radius: 50%;
   border: 1.5px solid rgba(255, 236, 206, 0.7);
   animation: study-ping 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  animation-delay: calc(var(--i, 0) * -0.53s);
 }
 .study-hot:hover .study-dot,
 .study-hot:focus-visible .study-dot {
@@ -497,13 +498,15 @@
 
   /* Bigger, easier-to-find tap targets; no hover tags on touch. */
   .study-tag { display: none; }
+  /* Small, soft glow points; the whole object is still the tap target. */
   .study-dot {
-    width: 30px;
-    height: 30px;
-    margin: -15px 0 0 -15px;
-    box-shadow: 0 0 0 4px rgba(255, 244, 220, 0.35), 0 0 26px rgba(255, 214, 150, 0.95);
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    background: #fff6e2;
+    box-shadow: 0 0 0 2px rgba(255, 244, 220, 0.22), 0 0 10px 2px rgba(255, 214, 150, 0.7);
   }
-  .study-dot::after { inset: -14px; border-width: 3px; }
+  .study-dot::after { inset: -6px; border-width: 1px; border-color: rgba(255, 236, 206, 0.5); animation-duration: 3.4s; }
   /* A bigger hidden door for fingers */
   .study-lock { --x: 1252 !important; --y: 754 !important; --w: 100 !important; --h: 100 !important; }
 

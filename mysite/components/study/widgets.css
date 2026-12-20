@@ -183,3 +183,56 @@ a.wg-count:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 2px; }
 .wg-map .tip span { color: #5a554c; font-size: 11px; white-space: normal; max-width: 220px; }
 .wg-map figcaption { font-size: 12px; color: rgba(243, 236, 223, 0.6); }
 @media (prefers-reduced-motion: reduce) { .wg-skel span, .wg-card { animation: none !important; } }
+
+/* Quotes: a deck without the flip */
+.wg-quote {
+  position: relative; z-index: 1; margin: 0; padding: 18px 20px 18px; border-radius: 14px; box-sizing: border-box; min-height: 150px;
+  display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  background: #26211b; border: 1px solid rgba(255, 236, 206, 0.2); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); color: #f3ecdf;
+}
+.wg-quote:focus-visible { outline: 2px solid #f3ecdf; outline-offset: 3px; }
+.wg-quote .mark { font: 500 44px/0.6 var(--font-newsreader), Georgia, serif; height: 18px; }
+.wg-quote blockquote { margin: 0; font: 400 20px/1.35 var(--font-newsreader), Georgia, serif; }
+.wg-quote figcaption { font-size: 13px; font-weight: 600; color: rgba(243, 236, 223, 0.65); }
+.wg-quote.deal-1 { animation: wg-deal-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.wg-quote.deal--1 { animation: wg-deal-back 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.wg-quotes { touch-action: pan-y; }
+@media (prefers-reduced-motion: reduce) { .wg-quote { animation: none !important; } }
+
+/* Travel map */
+.wg-travel { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.wg-travel .tabs { display: flex; gap: 4px; }
+.wg-travel .tabs button {
+  font: 500 12px var(--font-inter), sans-serif; padding: 5px 10px; min-height: 28px; border-radius: 999px; cursor: pointer;
+  color: rgba(243, 236, 223, 0.7); background: transparent; border: 1px solid rgba(255, 236, 206, 0.14);
+}
+.wg-travel .tabs button[aria-pressed="true"] { color: #16130f; background: #f3ecdf; border-color: #f3ecdf; }
+.wg-travel .frame {
+  position: relative; width: 100%; border-radius: 10px; overflow: visible;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 236, 206, 0.08);
+}
+.wg-travel svg { display: block; width: 100%; height: 100%; border-radius: 10px; }
+.wg-travel .land { fill: rgba(243, 236, 223, 0.12); stroke: #1b1712; stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.wg-travel .land.on { fill: var(--visit); fill-opacity: 0.78; cursor: default; transition: fill-opacity 0.15s; }
+.wg-travel .land.on.hot { fill-opacity: 1; }
+.wg-travel .dot { fill: var(--visit); stroke: #16130f; stroke-width: 1.2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.wg-travel .dot.hot { fill: #f3ecdf; }
+.wg-travel .hit { fill: transparent; }
+.wg-travel .focus { fill: transparent; outline: none; pointer-events: none; }
+.wg-travel .focus:focus-visible { stroke: #f3ecdf; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.wg-travel .skel { position: absolute; inset: 0; border-radius: 10px; background: rgba(243, 236, 223, 0.06); animation: wg-tpulse 1.4s ease-in-out infinite; }
+@keyframes wg-tpulse { 50% { opacity: 0.5; } }
+.wg-travel .tip {
+  position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; white-space: nowrap;
+  display: flex; flex-direction: column; gap: 1px; padding: 6px 9px; border-radius: 8px; background: #f3ecdf; color: #16130f; font-size: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.wg-travel .tip.r { transform: translate(-88%, calc(-100% - 10px)); }
+.wg-travel .tip.l { transform: translate(-12%, calc(-100% - 10px)); }
+.wg-travel .tip span { color: #5a554c; font-size: 11px; white-space: normal; max-width: 220px; }
+.wg-travel figcaption { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: rgba(243, 236, 223, 0.6); }
+.wg-travel figcaption b { font-size: 14px; }
+.wg-travel .lst { font: 500 12px var(--font-inter), sans-serif; background: none; border: 0; padding: 4px 0; min-height: 24px; color: rgba(243, 236, 223, 0.7); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wg-travel .list { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 16px; font-size: 13px; color: rgba(243, 236, 223, 0.82); }
+.wg-travel .list li { padding: 2px 0; break-inside: avoid; }
+@media (prefers-reduced-motion: reduce) { .wg-travel .skel { animation: none; } }

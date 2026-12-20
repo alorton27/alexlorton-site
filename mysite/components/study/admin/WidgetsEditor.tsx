@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { LIVE_WIDGETS, WIDGET_TYPES, type Race, type Widget, type WidgetType } from "@/lib/study/content";
 import { buildRaceMap } from "@/lib/study/racemap";
+import { loadWorldMap, matchPlaces, type WorldMap } from "@/lib/study/travel";
 import { safeUrl } from "@/lib/study/sanitize";
 import { IconBtn } from "./ui";
 
@@ -30,6 +31,10 @@ function blank(type: WidgetType): Widget {
       return { id, type, cards: [{ front: "", back: "" }] };
     case "timeline":
       return { id, type, events: [{ date: "", title: "" }] };
+    case "quotes":
+      return { id, type, quotes: [{ text: "", by: "" }] };
+    case "travelmap":
+      return { id, type, places: [] };
     case "countdown":
       return { id, type, label: "", date: "" };
     case "posts":
@@ -74,6 +79,8 @@ export default function WidgetsEditor({ widgets, onChange, races }: { widgets: W
           {w.type === "carousel" && <CarouselEditor w={w} set={(n) => set(i, n)} />}
           {w.type === "cards" && <CardsEditor w={w} set={(n) => set(i, n)} />}
           {w.type === "timeline" && <TimelineEditor w={w} set={(n) => set(i, n)} />}
+          {w.type === "quotes" && <QuotesEditor w={w} set={(n) => set(i, n)} />}
+          {w.type === "travelmap" && <TravelMapEditor w={w} set={(n) => set(i, n)} />}
           {w.type === "countdown" && <CountdownEditor w={w} set={(n) => set(i, n)} />}
           {w.type === "posts" && <PostsEditor w={w} set={(n) => set(i, n)} />}
           {w.type === "gameday" && <p className="adm-note">Shows Ohio State’s last result and next game, updated automatically from ESPN’s public schedule. Hidden if the schedule can’t be reached.</p>}
@@ -250,6 +257,67 @@ function CardsEditor({ w, set }: { w: Of<"cards">; set: (w: Of<"cards">) => void
           + Add card
         </button>
       )}
+    </>
+  );
+}
+
+function QuotesEditor({ w, set }: { w: Of<"quotes">; set: (w: Of<"quotes">) => void }) {
+  const items = w.quotes;
+  return (
+    <>
+      {items.map((q, i) => (
+        <div className="adm-row card" key={i}>
+          <span className="n">{i + 1}</span>
+          <textarea className="adm-in a" rows={2} aria-label={`Quote ${i + 1}`} placeholder="The quote" value={q.text} maxLength={600} onChange={(e) => set({ ...w, quotes: patch(items, i, { text: e.target.value }) })} />
+          <input className="adm-in b" aria-label={`Quote ${i + 1} speaker`} placeholder="Who said it" value={q.by} maxLength={120} onChange={(e) => set({ ...w, quotes: patch(items, i, { by: e.target.value }) })} />
+          <span className="btns">
+            <IconBtn kind="up" label={`Move quote ${i + 1} up`} disabled={i === 0} onClick={() => set({ ...w, quotes: move(items, i, -1) })} />
+            <IconBtn kind="down" label={`Move quote ${i + 1} down`} disabled={i === items.length - 1} onClick={() => set({ ...w, quotes: move(items, i, 1) })} />
+            <IconBtn kind="del" label={`Remove quote ${i + 1}`} onClick={() => set({ ...w, quotes: without(items, i) })} />
+          </span>
+        </div>
+      ))}
+      {items.length < 100 && (
+        <button type="button" className="adm-add" onClick={() => set({ ...w, quotes: [...items, { text: "", by: "" }] })}>
+          + Add quote
+        </button>
+      )}
+    </>
+  );
+}
+
+function TravelMapEditor({ w, set }: { w: Of<"travelmap">; set: (w: Of<"travelmap">) => void }) {
+  // Keep the raw text while typing so blank lines don't vanish under the cursor.
+  const [text, setText] = useState(() => w.places.join("\n"));
+  const [map, setMap] = useState<WorldMap | null>(null);
+  useEffect(() => {
+    loadWorldMap().then(setMap, () => {});
+  }, []);
+  const m = map ? matchPlaces(w.places, map) : null;
+  return (
+    <>
+      <label className="adm-lbl">
+        Places visited, one per line
+        <textarea
+          className="adm-in"
+          rows={10}
+          value={text}
+          placeholder={"United States\nCanada\nScotland"}
+          onChange={(e) => {
+            setText(e.target.value);
+            const seen = new Set<string>();
+            const places = e.target.value
+              .split("\n")
+              .map((l) => l.trim())
+              .filter((l) => l && !seen.has(l.toLowerCase()) && seen.add(l.toLowerCase()));
+            set({ ...w, places: places.slice(0, 250) });
+          }}
+        />
+      </label>
+      <p className="adm-note">
+        {w.places.length} place{w.places.length === 1 ? "" : "s"}. England, Scotland, Wales and Northern Ireland all light up the UK; tiny places like Monaco show as a dot.
+      </p>
+      {m && m.unmatched.length > 0 && <p className="adm-err">Not on the map (name not recognised): {m.unmatched.join(", ")}. Try the country’s usual English name.</p>}
     </>
   );
 }

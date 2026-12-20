@@ -367,9 +367,10 @@ export default function StudyScene({ content }: { content: StudyContent }) {
           <div className="study-abs study-photo-dim" style={box({ x: 1278, y: 346, w: 82, h: 62 })} />
 
           {/* Hotspots */}
-          {HOTSPOTS.map((s) => {
+          {HOTSPOTS.map((s, i) => {
             const label = s.id === "lamp" ? (lamp ? "Lights off" : "Lights on") : s.label;
-            const dot = { "--dx": s.glowDot.x - s.rect.x, "--dy": s.glowDot.y - s.rect.y } as CSSProperties;
+            // --i staggers the pulse so the points don't all blink in unison.
+            const dot = { "--dx": s.glowDot.x - s.rect.x, "--dy": s.glowDot.y - s.rect.y, "--i": i } as CSSProperties;
             return (
               <button
                 key={s.id}

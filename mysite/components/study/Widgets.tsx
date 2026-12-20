@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PanelId, Race, Widget, WidgetButton, WidgetCard, WidgetEvent, WidgetPhoto } from "@/lib/study/content";
+import type { PanelId, Race, Widget, WidgetButton, WidgetCard, WidgetEvent, WidgetPhoto, WidgetQuote } from "@/lib/study/content";
 import { Countdown, GamedayWidget, Posts, RaceMapWidget, StravaWidget } from "./LiveWidgets";
+import TravelMap from "./TravelMap";
 import "./widgets.css";
 
 /** Renders a pop-out's widgets in order. Empty widgets render nothing. */
@@ -27,6 +28,8 @@ export default function Widgets({
         if (w.type === "carousel" && w.photos.length) body = <Carousel photos={w.photos} label={w.title} />;
         if (w.type === "cards" && w.cards.length) body = <Cards cards={w.cards} glow={glow} />;
         if (w.type === "timeline" && w.events.length) body = <Timeline events={w.events} glow={glow} />;
+        if (w.type === "quotes" && w.quotes.length) body = <Quotes quotes={w.quotes} glow={glow} />;
+        if (w.type === "travelmap" && w.places.length) body = <TravelMap places={w.places} glow={glow} />;
         // Live widgets hide themselves when their source has nothing to show.
         if (w.type === "countdown") body = <Countdown w={w} glow={glow} />;
         if (w.type === "posts") body = <Posts w={w} />;
@@ -227,6 +230,72 @@ function Cards({ cards, glow }: { cards: WidgetCard[]; glow: string }) {
               Shuffle
             </button>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A deck of quote cards: one on top, the rest stacked behind. Arrows, swipe or ← → to move through. */
+function Quotes({ quotes, glow }: { quotes: WidgetQuote[]; glow: string }) {
+  const [at, setAt] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const touch = useRef<number | null>(null);
+  useEffect(() => setAt((a) => Math.min(a, Math.max(0, quotes.length - 1))), [quotes]);
+  const n = quotes.length;
+  const q = quotes[at] ?? quotes[0];
+  const go = (d: 1 | -1) => {
+    if (n < 2) return;
+    setDir(d);
+    setAt((a) => (a + d + n) % n);
+  };
+  if (!q) return null;
+  const behind = Math.min(2, n - 1);
+  return (
+    <div
+      className="wg-deck wg-quotes"
+      role="group"
+      aria-roledescription="carousel"
+      aria-label="Quotes"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") (e.preventDefault(), go(1));
+        if (e.key === "ArrowLeft") (e.preventDefault(), go(-1));
+      }}
+      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touch.current === null) return;
+        const dx = e.changedTouches[0].clientX - touch.current;
+        touch.current = null;
+        if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+      }}
+    >
+      <div className="wg-deck-stack" data-behind={behind}>
+        {Array.from({ length: behind }, (_, i) => (
+          <span key={i} className={`wg-deck-under u${i + 1}`} aria-hidden="true" />
+        ))}
+        <figure key={at} className={`wg-quote deal-${dir}`} tabIndex={0} aria-label={`Quote ${at + 1} of ${n}`}>
+          <span className="mark" style={{ color: glow }} aria-hidden="true">
+            “
+          </span>
+          <blockquote>{q.text}</blockquote>
+          {q.by && <figcaption>— {q.by}</figcaption>}
+        </figure>
+      </div>
+      {n > 1 && (
+        <div className="wg-deck-ctl">
+          <button type="button" className="wg-car-arrow" aria-label="Previous quote" onClick={() => go(-1)}>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <span className="count" aria-live="polite">
+            {at + 1} of {n}
+          </span>
+          <button type="button" className="wg-car-arrow" aria-label="Next quote" onClick={() => go(1)}>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M5 2l5 5-5 5" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
         </div>
       )}
     </div>
