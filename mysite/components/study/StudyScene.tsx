@@ -120,40 +120,85 @@ export default function StudyScene({ content }: { content: StudyContent }) {
     }
   }, []);
 
-  // Roomba: first lap ~20s after arriving, then every ~90s while the tab is visible.
-  // Skipped entirely for people who prefer reduced motion.
+  // Rare visitors: the roomba, and a plane (night) or pigeon (day) at the window.
+  // Each run ends when its CSS animation really finishes (animationend), not on a timer,
+  // so a slow start after page load can't cut it short. Gaps are random and long so they
+  // feel like a surprise. Nothing runs for people who prefer reduced motion.
+  const eggTimers = useRef<{ roomba?: number; sky?: number; roombaSafety?: number; skySafety?: number }>({});
+  const nextLap = useRef<() => void>(() => {});
+  const nextVisit = useRef<() => void>(() => {});
+  const rand = (min: number, max: number) => min + Math.random() * (max - min);
+
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timers: number[] = [];
-    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    const t = eggTimers.current;
     const lap = () => {
-      if (document.hidden) return later(lap, 15_000);
+      if (document.hidden) {
+        t.roomba = window.setTimeout(lap, 30_000);
+        return;
+      }
       setRoomba("run");
-      later(() => setRoomba("clean"), ROOMBA_MS + 300);
-      later(() => setRoomba("idle"), ROOMBA_MS + 45_000); // crumbs drift back in
-      later(lap, 90_000);
+      // Safety net only: if animationend never arrives, tidy up well after it should have.
+      t.roombaSafety = window.setTimeout(() => {
+        setRoomba("idle");
+        nextLap.current();
+      }, ROOMBA_MS * 2 + 10_000);
     };
-    later(lap, 20_000);
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    nextLap.current = () => {
+      window.clearTimeout(t.roomba);
+      t.roomba = window.setTimeout(lap, rand(4, 8) * 60_000);
+    };
+    t.roomba = window.setTimeout(lap, rand(45, 120) * 1000);
+    return () => {
+      window.clearTimeout(t.roomba);
+      window.clearTimeout(t.roombaSafety);
+    };
   }, []);
 
-  // Window: at night a plane crosses the skyline; by day a pigeon lands on the ledge.
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const [what, first, every, lasts] = day ? (["pigeon", 10_000, 70_000, 11_300] as const) : (["plane", 6_000, 50_000, 24_300] as const);
-    const timers: number[] = [];
-    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    const t = eggTimers.current;
+    const what = day ? "pigeon" : "plane";
     const visit = () => {
-      if (!document.hidden) {
-        setSky(what);
-        later(() => setSky("idle"), lasts);
+      if (document.hidden) {
+        t.sky = window.setTimeout(visit, 30_000);
+        return;
       }
-      later(visit, every);
+      setSky(what);
+      t.skySafety = window.setTimeout(() => {
+        setSky("idle");
+        nextVisit.current();
+      }, (day ? 11_000 : 24_000) * 2 + 10_000);
+    };
+    nextVisit.current = () => {
+      window.clearTimeout(t.sky);
+      t.sky = window.setTimeout(visit, rand(3, 6) * 60_000);
     };
     setSky("idle");
-    later(visit, first);
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    t.sky = window.setTimeout(visit, rand(30, 90) * 1000);
+    return () => {
+      window.clearTimeout(t.sky);
+      window.clearTimeout(t.skySafety);
+    };
   }, [day]);
+
+  const onEggEnd = useCallback((e: React.AnimationEvent) => {
+    const name = e.animationName;
+    if (name === "study-roomba") {
+      // Crumbs stay cleaned for a while, then drift back before the next lap.
+      setRoomba("clean");
+      window.clearTimeout(eggTimers.current.roombaSafety);
+      window.clearTimeout(eggTimers.current.roomba);
+      eggTimers.current.roomba = window.setTimeout(() => {
+        setRoomba("idle");
+        nextLap.current();
+      }, 45_000);
+    } else if (name === "study-plane" || name === "study-pigeon") {
+      window.clearTimeout(eggTimers.current.skySafety);
+      setSky("idle");
+      nextVisit.current();
+    }
+  }, []);
 
   // Brighten the hovered object group inside the static SVG.
   useEffect(() => {
@@ -213,6 +258,7 @@ export default function StudyScene({ content }: { content: StudyContent }) {
 
   return (
     <div
+      onAnimationEnd={onEggEnd}
       className={`study-root${bloom ? " bloom" : ""}${dad ? " dad" : ""}${roomba !== "idle" ? ` roomba-${roomba}` : ""}${sky !== "idle" ? ` sky-${sky}` : ""}`}
       style={vars}
     >
