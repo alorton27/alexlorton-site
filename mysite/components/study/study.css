@@ -714,3 +714,6 @@
   59.5% { transform: translate(-1px, -1px) rotate(-8deg); }
 }
 @media (prefers-reduced-motion: reduce) { .study-svg .egg-plane, .study-svg .egg-pigeon { display: none; } }
+
+/* Keep small click areas at least 24px on small screens (WCAG target size). */
+.study-egg, .study-lock { min-width: 24px; min-height: 24px; }

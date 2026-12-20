@@ -330,7 +330,7 @@ export default function StudyScene({ content }: { content: StudyContent }) {
           <img
             className={`study-abs study-pennant${hover === "buckeyes" ? " on" : ""}`}
             style={box({ x: 600, y: 90, w: 240, h: 98 })}
-            src="/study/pennant.png"
+            src="/study/pennant.webp"
             alt=""
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,17 +1,24 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const DESCRIPTION = "Operator, investor and marathoner in New York. Co-founder of Cater2.me. Take a look around the study.";
+
 export const metadata: Metadata = {
   title: "Alex Lorton",
-  description: "Operator, investor, runner — personal site & projects.",
+  description: DESCRIPTION,
   metadataBase: new URL("https://alexlorton.com"),
   openGraph: {
     title: "Alex Lorton",
-    description: "Operator, investor, runner — personal site & projects.",
+    description: DESCRIPTION,
     url: "https://alexlorton.com",
     siteName: "Alex Lorton",
+    type: "website",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Alex Lorton’s study: a desk, bookshelf, Ohio State pennant and race medals" }],
   },
+  twitter: { card: "summary_large_image", title: "Alex Lorton", description: DESCRIPTION, images: ["/og.jpg"] },
 };
+
+export const viewport = { themeColor: "#111214" };
 
 /**
  * Bare root layout. The Study home page, /login and /dashboard/study draw their own
