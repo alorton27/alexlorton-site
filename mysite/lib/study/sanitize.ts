@@ -8,7 +8,7 @@ import { PANEL_IDS, type PanelContent, type Race, type Row, type StudyContent, t
  */
 
 const LIMITS = { short: 120, title: 200, intro: 2000, cell: 300, url: 500 };
-const MAX = { stats: 6, rows: 40, sections: 8, races: 300, widgets: 12, buttons: 6, photos: 24, cards: 24, events: 40 };
+const MAX = { stats: 6, rows: 40, sections: 8, races: 300, widgets: 12, buttons: 6, photos: 24, cards: 100, events: 40 };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -176,6 +176,10 @@ function panel(v: unknown, fb: PanelContent): PanelContent {
   };
   if (Array.isArray(v.widgets) || fb.widgets) {
     out.widgets = widgets(Array.isArray(v.widgets) ? v.widgets : fb.widgets);
+  }
+  if (Array.isArray(v.layout) || fb.layout) {
+    const src = Array.isArray(v.layout) ? v.layout : fb.layout ?? [];
+    out.layout = [...new Set(src.filter((k): k is string => typeof k === "string" && /^(stats|chart|books|list|w:[a-z0-9-]{1,40})$/i.test(k)))].slice(0, 40);
   }
   if (Array.isArray(v.races) || fb.races) {
     out.races = races(Array.isArray(v.races) ? v.races : fb.races);

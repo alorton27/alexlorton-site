@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { PanelContent, PanelId, Race, Row } from "@/lib/study/content";
+import { panelBlocks, type PanelContent, type PanelId, type Race, type Row } from "@/lib/study/content";
 import RaceChart from "./RaceChart";
 import Widgets from "./Widgets";
 
@@ -79,39 +79,40 @@ export default function StudyPanel({ id, content: c, index, races, day, onSetDay
           <h2 id={titleId}>{c.title}</h2>
           {c.intro && <p className="intro">{c.intro}</p>}
 
-          {c.stats.length > 0 && (
-            <div className="study-stats">
-              {c.stats.map((s, i) => (
-                <div key={i}>
-                  <div className="v" style={glow}>
-                    {s.v}
-                  </div>
-                  <div className="sk">{s.k}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
           {index}
 
-          {id === "running" && c.races && c.races.length > 1 && <RaceChart races={c.races} />}
-
-          <Widgets widgets={c.widgets} glow={c.glow} onOpen={onOpen} races={races} />
+          {panelBlocks(id, c).map((k) => {
+            if (k === "stats")
+              return (
+                <div key={k} className="study-stats">
+                  {c.stats.map((s, i) => (
+                    <div key={i}>
+                      <div className="v" style={glow}>
+                        {s.v}
+                      </div>
+                      <div className="sk">{s.k}</div>
+                    </div>
+                  ))}
+                </div>
+              );
+            if (k === "chart") return <RaceChart key={k} races={c.races ?? []} />;
+            if (k === "books")
+              return (
+                <div key={k} className="study-sections">
+                  {sections.map((sec, i) => (
+                    <div key={i}>
+                      <h3 style={glow}>{sec.h}</h3>
+                      <Rows rows={sec.rows} />
+                    </div>
+                  ))}
+                </div>
+              );
+            if (k === "list") return <Rows key={k} rows={c.rows} />;
+            const w = c.widgets?.find((x) => `w:${x.id}` === k);
+            return w ? <Widgets key={k} widgets={[w]} glow={c.glow} onOpen={onOpen} races={races} /> : null;
+          })}
 
           {id === "contact" && <ContactForm />}
-
-          {sections.length > 0 && (
-            <div className="study-sections">
-              {sections.map((sec, i) => (
-                <div key={i}>
-                  <h3 style={glow}>{sec.h}</h3>
-                  <Rows rows={sec.rows} />
-                </div>
-              ))}
-            </div>
-          )}
-
-          <Rows rows={c.rows} />
 
           {id === "about" && (
             <div className="study-sky">

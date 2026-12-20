@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Race } from "@/lib/study/content";
 import "./race-chart.css";
 
-/** Marathon finish times over the years: a dot plot, faster at the top. */
+/** Marathon finish times over the years: a dot plot (slower times higher) with a straight-line trend. */
 
 const DOT = "#EE6F3F"; // validated against the panel surface (#16130F) in dark mode
 const SURFACE = "#16130F";
@@ -41,7 +41,22 @@ export default function RaceChart({ races }: { races: Race[] }) {
   const tA = Date.UTC(yearA, 0, 1);
   const tB = Date.UTC(yearB, 0, 1);
   const x = (t: number) => M.l + ((t - tA) / (tB - tA)) * (W - M.l - M.r);
-  const y = (s: number) => M.t + ((s - y0) / (y1 - y0)) * (H - M.t - M.b); // faster = higher
+  const y = (s: number) => H - M.b - ((s - y0) / (y1 - y0)) * (H - M.t - M.b); // longer time = higher
+
+  // Least-squares trend through the races actually raced (paced and other noted runs left out).
+  const fit = data.filter((d) => !d.note);
+  let trend: { xa: number; ya: number; xb: number; yb: number; perYear: number } | null = null;
+  if (fit.length >= 3) {
+    const n = fit.length;
+    const mx = fit.reduce((a, d) => a + d.t, 0) / n;
+    const my = fit.reduce((a, d) => a + d.sec, 0) / n;
+    const sxx = fit.reduce((a, d) => a + (d.t - mx) ** 2, 0);
+    const slope = sxx ? fit.reduce((a, d) => a + (d.t - mx) * (d.sec - my), 0) / sxx : 0;
+    const at = (t: number) => my + slope * (t - mx);
+    const ta = fit[0].t;
+    const tb = fit[n - 1].t;
+    trend = { xa: x(ta), ya: y(at(ta)), xb: x(tb), yb: y(at(tb)), perYear: slope * 365.25 * 86_400_000 };
+  }
 
   const yTicks: number[] = [];
   for (let s = y0; s <= y1; s += 600) yTicks.push(s);
@@ -57,7 +72,18 @@ export default function RaceChart({ races }: { races: Race[] }) {
     <figure className="study-chart">
       <figcaption>
         <span>
-          Marathon finish times <span className="sub">· faster is higher</span>
+          Marathon finish times <span className="sub">· lower is faster</span>
+          {trend && (
+            <span className="sub trend-key">
+              <svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true">
+                <line x1="1" y1="3" x2="17" y2="3" />
+              </svg>
+              Trend{" "}
+              {Math.abs(trend.perYear) >= 1
+                ? `${trend.perYear < 0 ? "faster" : "slower"} by ${Math.round(Math.abs(trend.perYear))}s a year`
+                : "flat"}
+            </span>
+          )}
         </span>
         <button type="button" className="study-chart-toggle" aria-pressed={table} onClick={() => setTable((v) => !v)}>
           {table ? "Show chart" : "Show table"}
@@ -108,6 +134,12 @@ export default function RaceChart({ races }: { races: Race[] }) {
               </text>
             ))}
 
+            {trend && (
+              <g className="trend" aria-hidden="true">
+                <line x1={trend.xa} y1={trend.ya} x2={trend.xb} y2={trend.yb} />
+              </g>
+            )}
+
             {data.map((d, i) => (
               <circle
                 key={i}
@@ -122,7 +154,13 @@ export default function RaceChart({ races }: { races: Race[] }) {
             ))}
 
             {/* PR label */}
-            <text x={x(best.t)} y={y(best.sec) - 11} textAnchor={x(best.t) > W - 80 ? "end" : "middle"} className="pr-label">
+            <text
+              x={x(best.t) > W - 90 ? x(best.t) - 10 : x(best.t) + 10}
+              y={y(best.sec)}
+              dy="0.35em"
+              textAnchor={x(best.t) > W - 90 ? "end" : "start"}
+              className="pr-label"
+            >
               PR {best.time}
             </text>
 

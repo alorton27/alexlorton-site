@@ -22,3 +22,4 @@
   .tool-name .k, .tool-name > span[aria-hidden], .tool-home { display: none; }
   .tool-name { justify-self: end; }
 }
+.tool-bar[data-kind="blog"] .tool-name .k { color: #8fb4ff; }

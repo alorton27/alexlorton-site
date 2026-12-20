@@ -59,6 +59,8 @@ export type PanelContent = {
   races?: Race[];
   /** Extra blocks shown after the highlights, in this order. */
   widgets?: Widget[];
+  /** The order of the pop-out's blocks (see panelBlocks); anything missing keeps its usual place. */
+  layout?: string[];
   cta: string;
   /** "#<panelId>" opens another panel (e.g. "#contact"); empty hides the button. */
   ctaUrl?: string;
@@ -98,3 +100,35 @@ export const SECTIONS: { id: SectionId; label: string; where: string }[] = [
   { id: "lab", label: "Projects", where: "Filing cabinet" },
   { id: "contact", label: "Get in touch", where: "Inbox tray" },
 ];
+
+/* ── Block order inside a pop-out ── */
+
+/** "stats" | "chart" | "books" | "list" | "w:<widget id>" */
+export type BlockKey = string;
+
+/** The blocks this panel actually has, in its saved order. New blocks slot in at their usual place. */
+export function panelBlocks(id: string, c: PanelContent): BlockKey[] {
+  const def: BlockKey[] = [];
+  if (c.stats?.length) def.push("stats");
+  if (id === "running" && (c.races?.length ?? 0) > 1) def.push("chart");
+  for (const w of c.widgets ?? []) def.push(`w:${w.id}`);
+  if (c.sections?.length) def.push("books");
+  if (c.rows?.some((r) => !r.hidden) || (id === "lab" && c.rows?.length)) def.push("list");
+  const saved = (c.layout ?? []).filter((k) => def.includes(k));
+  if (!saved.length) return def;
+  const out = saved.slice();
+  // Put each block the saved order doesn't know about right after the block that precedes it by default.
+  def.forEach((k, i) => {
+    if (out.includes(k)) return;
+    let at = 0;
+    for (let j = i - 1; j >= 0; j--) {
+      const p = out.indexOf(def[j]);
+      if (p >= 0) {
+        at = p + 1;
+        break;
+      }
+    }
+    out.splice(at, 0, k);
+  });
+  return out;
+}

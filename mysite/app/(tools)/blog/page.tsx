@@ -30,7 +30,7 @@ async function fetchPosts(): Promise<Post[]> {
 
   try {
     const res = await fetch("https://alexlorton.substack.com/feed", {
-      cache: "no-store",
+      next: { revalidate: 1800 },
       signal: controller.signal,
       headers: { Accept: "application/rss+xml, text/xml" },
     });
@@ -100,51 +100,76 @@ async function fetchPosts(): Promise<Post[]> {
   }
 }
 
+const slug = (link: string, i: number) => {
+  const m = link.match(/\/p\/([a-z0-9-]+)/i);
+  return m ? m[1] : `post-${i + 1}`;
+};
+const fmt = (d: string, month: "short" | "long" = "short") =>
+  d ? new Date(d).toLocaleDateString("en-US", { year: "numeric", month, day: "numeric", timeZone: "America/New_York" }) : "";
+
+export const metadata = { title: "Blog · Alex Lorton", description: "Re:Start, Alex Lorton’s Substack." };
+
 export default async function BlogPage() {
   const posts = await fetchPosts();
 
   return (
-    <main className={styles.wrap}>
-      <h1 className={styles.title}>Re:Start</h1>
-      <p className={styles.subtitle}>Published on Substack, shown here.</p>
+    <div className={styles.page}>
+      <main className={styles.wrap}>
+        <p className={styles.kicker}>Blog</p>
+        <h1 className={styles.title}>Re:Start</h1>
+        <p className={styles.subtitle}>
+          Notes on building companies, running and whatever I’m chewing on. Written on{" "}
+          <a href="https://alexlorton.substack.com" target="_blank" rel="noopener noreferrer">
+            Substack
+          </a>
+          , shown here.
+        </p>
 
-      {posts.map((p) => {
-        const dateStr = p.pubDate
-          ? new Date(p.pubDate).toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })
-          : "";
+        {posts.length === 0 ? (
+          <p className={styles.empty}>
+            The posts couldn’t be loaded just now.{" "}
+            <a href="https://alexlorton.substack.com" target="_blank" rel="noopener noreferrer">
+              Read them on Substack
+            </a>
+            .
+          </p>
+        ) : (
+          <nav aria-label="Posts">
+            <ul className={styles.toc}>
+              {posts.map((p, i) => (
+                <li key={p.link}>
+                  <a href={`#${slug(p.link, i)}`}>
+                    <span className={styles.tocTitle}>{p.title}</span>
+                    <span className={styles.tocDate}>{fmt(p.pubDate)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
 
-        return (
-          <article key={p.link} className={styles.post}>
+        {posts.map((p, i) => (
+          <article key={p.link} id={slug(p.link, i)} className={styles.post}>
             <header className={styles.header}>
               <h2 className={styles.postTitle}>{p.title}</h2>
-              {dateStr && (
-                <time
-                  className={styles.date}
-                  dateTime={new Date(p.pubDate).toISOString()}
-                >
-                  {dateStr}
+              {p.pubDate && (
+                <time className={styles.date} dateTime={new Date(p.pubDate).toISOString()}>
+                  {fmt(p.pubDate, "long")}
                 </time>
               )}
             </header>
 
-            {/* Render full Substack HTML (includes the hero image already) */}
-            <div
-              className={styles.body}
-              dangerouslySetInnerHTML={{ __html: p.bodyHtml }}
-            />
+            {/* Full Substack HTML, sanitised above (includes the hero image) */}
+            <div className={styles.body} dangerouslySetInnerHTML={{ __html: p.bodyHtml }} />
 
             <p className={styles.canonical}>
-              <a href={p.link} target="_blank" rel="noreferrer">
-                View on Substack ↗
+              <a href={p.link} target="_blank" rel="noopener noreferrer">
+                Comment or share on Substack ↗
               </a>
             </p>
           </article>
-        );
-      })}
-    </main>
+        ))}
+      </main>
+    </div>
   );
 }

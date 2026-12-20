@@ -1,7 +1,7 @@
 /* Marathon chart (Running panel) */
 .study-chart { margin: 0; border: 1px solid rgba(255, 236, 206, 0.14); border-radius: 14px; padding: 14px 14px 10px; background: rgba(255, 255, 255, 0.03); }
 .study-chart figcaption { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #b9b0a0; margin-bottom: 8px; }
-.study-chart-toggle { background: none; border: 1px solid rgba(255, 236, 206, 0.2); color: #f3ecdf; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.study-chart-toggle { flex: none; white-space: nowrap; background: none; border: 1px solid rgba(255, 236, 206, 0.2); color: #f3ecdf; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
 .study-chart-toggle:hover, .study-chart-toggle:focus-visible { border-color: rgba(255, 236, 206, 0.5); }
 .study-chart-plot { position: relative; }
 .study-chart-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -20,3 +20,9 @@
 .study-chart-table td:nth-child(2) { white-space: nowrap; color: #b9b0a0; }
 .study-chart-table .note { color: #8f877a; }
 .study-chart-table .pr { color: #ee6f3f; font-weight: 700; }
+.study-chart .trend line { stroke: rgba(243, 236, 223, 0.6); stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+.study-chart .trend text { font-size: 10.5px; font-weight: 600; fill: #b9b0a0; paint-order: stroke; stroke: #16130f; stroke-width: 3px; }
+.study-chart figcaption > span:first-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.study-chart .trend-key { display: inline-flex; align-items: center; gap: 5px; }
+
+.study-chart .trend-key line { stroke: rgba(243, 236, 223, 0.6); stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }

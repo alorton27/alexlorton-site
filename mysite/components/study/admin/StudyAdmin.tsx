@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { signOut } from "next-auth/react";
-import { SECTIONS, type PanelContent, type Race, type Row, type SectionId, type StudyContent } from "@/lib/study/content";
+import { SECTIONS, panelBlocks, type PanelContent, type Race, type Row, type SectionId, type StudyContent } from "@/lib/study/content";
 import RaceChart from "../RaceChart";
 import { safeUrl } from "@/lib/study/sanitize";
 import { IconBtn } from "./ui";
-import WidgetsEditor from "./WidgetsEditor";
+import WidgetsEditor, { LABEL as WIDGET_LABEL } from "./WidgetsEditor";
 import Widgets from "../Widgets";
 import "./admin.css";
 
@@ -301,8 +301,10 @@ function Editor({ id, draft, edit }: { id: SectionId; draft: StudyContent; edit:
         <Field label="Intro" value={c.intro ?? ""} onChange={setText("intro")} multiline maxLength={2000} />
       </Card>
 
+      {!isHome && <OrderCard id={id} c={c as PanelContent} setP={setP} />}
+
       {!isHome && !isContact && (
-        <Card title="Highlights" help="The big numbers at the top of the pop-out. Two fit best.">
+        <Card title="Highlights" help="The big numbers in the pop-out. Two fit best.">
           {(c.stats ?? []).map((s, i) => (
             <div className="adm-line" key={i}>
               <input
@@ -321,6 +323,8 @@ function Editor({ id, draft, edit }: { id: SectionId; draft: StudyContent; edit:
                 maxLength={120}
                 onChange={(e) => setP((p) => void (p.stats[i].k = e.target.value))}
               />
+              <IconBtn kind="up" label={`Move highlight ${i + 1} up`} disabled={i === 0} onClick={() => setP((p) => void swap(p.stats, i, i - 1))} />
+              <IconBtn kind="down" label={`Move highlight ${i + 1} down`} disabled={i === (c.stats ?? []).length - 1} onClick={() => setP((p) => void swap(p.stats, i, i + 1))} />
               <IconBtn kind="del" label={`Remove highlight ${i + 1}`} onClick={() => setP((p) => void p.stats.splice(i, 1))} />
             </div>
           ))}
@@ -351,7 +355,7 @@ function Editor({ id, draft, edit }: { id: SectionId; draft: StudyContent; edit:
       )}
 
       {!isHome && (
-        <Card title="Widgets" help="Extra blocks in the pop-out, shown after the highlights in this order. Live widgets update themselves.">
+        <Card title="Widgets" help="Extra blocks for the pop-out. Place them with the Order card; live widgets update themselves.">
           <WidgetsEditor widgets={c.widgets ?? []} races={draft.running?.races} onChange={(ws) => setP((p) => void (p.widgets = ws))} />
         </Card>
       )}
@@ -365,6 +369,10 @@ function Editor({ id, draft, edit }: { id: SectionId; draft: StudyContent; edit:
       {isBooks &&
         (c.sections ?? []).map((s, si) => (
           <Card key={si} title={`Book list ${si + 1}`}>
+            <div className="adm-move">
+              <IconBtn kind="up" label={`Move book list ${si + 1} up`} disabled={si === 0} onClick={() => setP((p) => void swap(p.sections!, si, si - 1))} />
+              <IconBtn kind="down" label={`Move book list ${si + 1} down`} disabled={si === (c.sections ?? []).length - 1} onClick={() => setP((p) => void swap(p.sections!, si, si + 1))} />
+            </div>
             <Field
               label="List name"
               value={s.h}
@@ -390,6 +398,51 @@ function Editor({ id, draft, edit }: { id: SectionId; draft: StudyContent; edit:
         </Card>
       )}
     </>
+  );
+}
+
+function swap<T>(a: T[], i: number, j: number) {
+  if (j < 0 || j >= a.length) return;
+  [a[i], a[j]] = [a[j], a[i]];
+}
+
+/** Lists the pop-out's blocks top to bottom so they can be moved around. The title, intro and button stay put. */
+function OrderCard({ id, c, setP }: { id: SectionId; c: PanelContent; setP: (fn: (p: PanelContent) => void) => void }) {
+  const keys = panelBlocks(id, c);
+  if (keys.length < 2) return null;
+  const name = (k: string) => {
+    if (k === "stats") return { t: "Highlights", d: c.stats.map((s) => s.v).filter(Boolean).join(" · ") };
+    if (k === "chart") return { t: "Marathon chart", d: `${c.races?.length ?? 0} races` };
+    if (k === "books") return { t: "Book lists", d: (c.sections ?? []).map((s) => s.h).join(" · ") };
+    if (k === "list") return { t: ROWS_TITLE[id] ?? "List", d: `${c.rows.filter((r) => !r.hidden).length} items` };
+    const w = c.widgets?.find((x) => `w:${x.id}` === k);
+    return { t: w ? WIDGET_LABEL[w.type] : "Widget", d: w?.title ?? "" };
+  };
+  const move = (i: number, d: -1 | 1) =>
+    setP((p) => {
+      const order = panelBlocks(id, p);
+      swap(order, i, i + d);
+      p.layout = order;
+    });
+  return (
+    <Card title="Order" help="Top to bottom, as the pop-out shows them. The title and intro stay first and the button last.">
+      <ol className="adm-order">
+        {keys.map((k, i) => {
+          const n = name(k);
+          return (
+            <li key={k}>
+              <span className="n">{i + 1}</span>
+              <span className="t">
+                <b>{n.t}</b>
+                {n.d && <span>{n.d}</span>}
+              </span>
+              <IconBtn kind="up" label={`Move ${n.t.toLowerCase()} up`} disabled={i === 0} onClick={() => move(i, -1)} />
+              <IconBtn kind="down" label={`Move ${n.t.toLowerCase()} down`} disabled={i === keys.length - 1} onClick={() => move(i, 1)} />
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
   );
 }
 
@@ -608,18 +661,6 @@ function Preview({ id, draft }: { id: SectionId; draft: StudyContent }) {
       </span>
       <span className="t">{c.title}</span>
       {c.intro && <span className="i">{c.intro}</span>}
-      {c.stats.length > 0 && (
-        <div className="stats">
-          {c.stats.map((s, i) => (
-            <div key={i}>
-              <div className="v" style={glow}>
-                {s.v}
-              </div>
-              <div className="sk">{s.k}</div>
-            </div>
-          ))}
-        </div>
-      )}
       {id === "contact" && (
         <div className="form" aria-hidden="true">
           <div />
@@ -627,31 +668,49 @@ function Preview({ id, draft }: { id: SectionId; draft: StudyContent }) {
           <div className="ta" />
         </div>
       )}
-      {(c.sections ?? []).map((s, i) => (
-        <div key={i} className="sec">
-          <span className="h" style={glow}>
-            {s.h}
-          </span>
-          {s.rows.map((r, j) => (
-            <div className="r serif" key={j}>
-              <span>{r.a}</span>
-              <span>{r.b}</span>
+      {panelBlocks(id, c).map((k) => {
+        if (k === "stats")
+          return (
+            <div key={k} className="stats">
+              {c.stats.map((s, i) => (
+                <div key={i}>
+                  <div className="v" style={glow}>
+                    {s.v}
+                  </div>
+                  <div className="sk">{s.k}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      ))}
-      {id === "running" && c.races && c.races.length > 1 && <RaceChart races={c.races} />}
-      <Widgets widgets={c.widgets} glow={c.glow} races={draft.running?.races} />
-      {c.rows.some((r) => !r.hidden) && (
-        <div>
-          {c.rows.filter((r) => !r.hidden).map((r, i) => (
-            <div className="r" key={i}>
-              <span>{r.a}</span>
-              <span>{r.b}</span>
+          );
+        if (k === "chart") return <RaceChart key={k} races={c.races ?? []} />;
+        if (k === "books")
+          return (c.sections ?? []).map((s, i) => (
+            <div key={`${k}-${i}`} className="sec">
+              <span className="h" style={glow}>
+                {s.h}
+              </span>
+              {s.rows.map((r, j) => (
+                <div className="r serif" key={j}>
+                  <span>{r.a}</span>
+                  <span>{r.b}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          ));
+        if (k === "list")
+          return (
+            <div key={k}>
+              {c.rows.filter((r) => !r.hidden).map((r, i) => (
+                <div className="r" key={i}>
+                  <span>{r.a}</span>
+                  <span>{r.b}</span>
+                </div>
+              ))}
+            </div>
+          );
+        const w = c.widgets?.find((x) => `w:${x.id}` === k);
+        return w ? <Widgets key={k} widgets={[w]} glow={c.glow} races={draft.running?.races} /> : null;
+      })}
       {c.cta && c.ctaUrl && <span className="cta">{c.cta}</span>}
     </div>
   );

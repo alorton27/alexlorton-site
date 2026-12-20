@@ -1,0 +1,154 @@
+/* The blog, styled to sit with the study: warm paper, serif reading type. */
+.page {
+  min-height: calc(100dvh - 52px);
+  background: #f6f1e7;
+  color: #1f1b16;
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+.wrap {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 56px 20px 96px;
+}
+
+.kicker {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #3e6fd8;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(40px, 7vw, 56px);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 14px 0 0;
+  max-width: 520px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #6b6257;
+}
+
+.subtitle a { color: inherit; text-underline-offset: 3px; }
+
+/* Contents */
+.toc {
+  list-style: none;
+  margin: 36px 0 0;
+  padding: 0;
+  border-top: 1px solid #e2d9c9;
+}
+.toc li { border-bottom: 1px solid #e2d9c9; }
+.toc a {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 2px;
+  color: inherit;
+  text-decoration: none;
+}
+.toc a:hover .tocTitle { text-decoration: underline; text-underline-offset: 3px; }
+.toc a:focus-visible { outline: 2px solid #1f1b16; outline-offset: 2px; border-radius: 4px; }
+.tocTitle { font-family: var(--font-newsreader), Georgia, serif; font-size: 19px; line-height: 1.3; }
+.tocDate { flex: none; font-size: 13px; color: #8a8072; font-variant-numeric: tabular-nums; padding-top: 3px; }
+
+.empty { margin: 40px 0 0; color: #6b6257; }
+
+.post {
+  margin: 72px 0 0;
+  padding-top: 40px;
+  border-top: 1px solid #e2d9c9;
+  scroll-margin-top: 72px;
+}
+.header { margin-bottom: 20px; }
+
+.postTitle {
+  margin: 0 0 8px;
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(28px, 4.6vw, 36px);
+  line-height: 1.15;
+}
+
+.date {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #8a8072;
+}
+
+/* Typography for the Substack HTML */
+.body {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-size: 19px;
+  line-height: 1.7;
+  color: #2a251f;
+}
+.body p { margin: 1.1em 0; }
+.body h1,
+.body h2,
+.body h3 {
+  margin: 1.6em 0 0.6em;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.body h1 { font-size: 1.5em; }
+.body h2 { font-size: 1.3em; }
+.body h3 { font-size: 1.12em; }
+.body ul,
+.body ol { padding-left: 1.3em; margin: 1em 0 1.25em; }
+.body li { margin: 0.35em 0; }
+.body blockquote {
+  margin: 1.4em 0;
+  padding: 0.1em 0 0.1em 1.1em;
+  border-left: 3px solid #3e6fd8;
+  color: #4a4238;
+  font-style: italic;
+}
+.body a { color: #2f5bc0; text-decoration: underline; text-underline-offset: 3px; }
+.body hr { border: 0; border-top: 1px solid #e2d9c9; margin: 2em 0; }
+.body img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1.4em auto;
+  border-radius: 10px;
+}
+.body figure { margin: 1.6em 0; }
+.body figcaption {
+  margin-top: 0.5em;
+  text-align: center;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  color: #8a8072;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.body iframe { max-width: 100%; border: 0; border-radius: 10px; }
+/* Substack's own subscribe and share widgets don't work off Substack. */
+.body :global(.subscription-widget-wrap),
+.body :global(.button-wrapper),
+.body :global(.captioned-button-wrap) { display: none; }
+
+.canonical { margin: 28px 0 0; }
+.canonical a {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #d6ccb9;
+  color: #1f1b16;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.canonical a:hover { background: #efe7d8; }
+.canonical a:focus-visible { outline: 2px solid #1f1b16; outline-offset: 2px; }

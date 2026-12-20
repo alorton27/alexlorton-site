@@ -143,36 +143,93 @@ function Carousel({ photos, label }: { photos: WidgetPhoto[]; label?: string }) 
   );
 }
 
+/** A deck: one card on top, the rest stacked behind. Tap flips; the arrows deal the next or previous card. */
 function Cards({ cards, glow }: { cards: WidgetCard[]; glow: string }) {
-  const [flipped, setFlipped] = useState<Set<number>>(new Set());
-  const toggle = (i: number) =>
-    setFlipped((s) => {
-      const n = new Set(s);
-      if (n.has(i)) n.delete(i);
-      else n.add(i);
-      return n;
-    });
+  const [at, setAt] = useState(0);
+  const [on, setOn] = useState(false);
+  const [order, setOrder] = useState<number[]>(() => cards.map((_, i) => i));
+  const [dir, setDir] = useState<1 | -1>(1);
+  // Keep the deck in step when cards are added or removed (e.g. in the admin preview).
+  useEffect(() => {
+    setOrder(cards.map((_, i) => i));
+    setAt((a) => Math.min(a, Math.max(0, cards.length - 1)));
+  }, [cards]);
+  const n = order.length;
+  const card = cards[order[at]] ?? cards[0];
+  const go = (d: 1 | -1) => {
+    if (n < 2) return;
+    setDir(d);
+    setOn(false);
+    setAt((a) => (a + d + n) % n);
+  };
+  const shuffle = () => {
+    const o = order.slice();
+    for (let i = o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [o[i], o[j]] = [o[j], o[i]];
+    }
+    setOrder(o);
+    setAt(0);
+    setOn(false);
+    setDir(1);
+  };
+  if (!card) return null;
+  const behind = Math.min(2, n - 1);
   return (
-    <ul className="wg-cards">
-      {cards.map((c, i) => {
-        const on = flipped.has(i);
-        return (
-          <li key={i}>
-            <button type="button" className={`wg-card${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggle(i)}>
-              <span className="face front" aria-hidden={on}>
-                <span className="q">{c.front}</span>
-                <span className="hint" style={{ color: glow }}>
-                  Tap to flip
-                </span>
-              </span>
-              <span className="face back" aria-hidden={!on}>
-                <span className="a">{c.back}</span>
-              </span>
+    <div
+      className="wg-deck"
+      style={{ ["--deck" as string]: glow }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") (e.preventDefault(), go(1));
+        if (e.key === "ArrowLeft") (e.preventDefault(), go(-1));
+      }}
+    >
+      <div className="wg-deck-stack" data-behind={behind}>
+        {Array.from({ length: behind }, (_, i) => (
+          <span key={i} className={`wg-deck-under u${i + 1}`} aria-hidden="true" />
+        ))}
+        <button
+          type="button"
+          key={`${order[at]}-${at}`}
+          className={`wg-card${on ? " on" : ""} deal-${dir}`}
+          aria-pressed={on}
+          aria-label={on ? `Answer: ${card.back}. Tap to see the question again.` : `${card.front} Tap to reveal the answer.`}
+          onClick={() => setOn((v) => !v)}
+        >
+          <span className="face front" aria-hidden="true">
+            <span className="q">{card.front}</span>
+            <span className="hint" style={{ color: glow }}>
+              Tap to flip
+            </span>
+          </span>
+          <span className="face back" aria-hidden="true">
+            <span className="a">{card.back}</span>
+          </span>
+        </button>
+      </div>
+      {n > 1 && (
+        <div className="wg-deck-ctl">
+          <button type="button" className="wg-car-arrow" aria-label="Previous card" onClick={() => go(-1)}>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <span className="count" aria-live="polite">
+            {at + 1} of {n}
+          </span>
+          <button type="button" className="wg-car-arrow" aria-label="Next card" onClick={() => go(1)}>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M5 2l5 5-5 5" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          {n > 2 && (
+            <button type="button" className="wg-deck-shuffle" onClick={shuffle}>
+              Shuffle
             </button>
-          </li>
-        );
-      })}
-    </ul>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

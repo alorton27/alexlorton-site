@@ -41,13 +41,13 @@ function blank(type: WidgetType): Widget {
   }
 }
 
-const LABEL = Object.fromEntries(WIDGET_TYPES.map((t) => [t.type, t.label])) as Record<WidgetType, string>;
+export const LABEL = Object.fromEntries(WIDGET_TYPES.map((t) => [t.type, t.label])) as Record<WidgetType, string>;
 
 export default function WidgetsEditor({ widgets, onChange, races }: { widgets: Widget[]; onChange: (w: Widget[]) => void; races?: Race[] }) {
   const set = (i: number, w: Widget) => onChange(widgets.map((x, j) => (j === i ? w : x)));
   return (
     <>
-      {widgets.length === 0 && <p className="adm-note">No widgets yet. Add one below; it appears in the pop-out after the highlights.</p>}
+      {widgets.length === 0 && <p className="adm-note">No widgets yet. Add one below, then place it with the Order card.</p>}
       {widgets.map((w, i) => (
         <div className="adm-wg" key={w.id}>
           <div className="adm-wg-hd">
@@ -61,8 +61,6 @@ export default function WidgetsEditor({ widgets, onChange, races }: { widgets: W
               onChange={(e) => set(i, { ...w, title: e.target.value || undefined })}
             />
             <span className="btns">
-              <IconBtn kind="up" label={`Move ${LABEL[w.type].toLowerCase()} widget up`} disabled={i === 0} onClick={() => onChange(move(widgets, i, -1))} />
-              <IconBtn kind="down" label={`Move ${LABEL[w.type].toLowerCase()} widget down`} disabled={i === widgets.length - 1} onClick={() => onChange(move(widgets, i, 1))} />
               <IconBtn
                 kind="del"
                 label={`Remove ${LABEL[w.type].toLowerCase()} widget`}
@@ -247,7 +245,7 @@ function CardsEditor({ w, set }: { w: Of<"cards">; set: (w: Of<"cards">) => void
           </span>
         </div>
       ))}
-      {items.length < 24 && (
+      {items.length < 100 && (
         <button type="button" className="adm-add" onClick={() => set({ ...w, cards: [...items, { front: "", back: "" }] })}>
           + Add card
         </button>
@@ -373,7 +371,11 @@ function StravaEditor() {
         Strava isn’t set up on this site yet: add <code>STRAVA_CLIENT_ID</code> and <code>STRAVA_CLIENT_SECRET</code> in Vercel, redeploy, then come back here to connect.
       </p>
     );
+  const host = typeof window === "undefined" ? "" : window.location.hostname;
+  // Vercel's per-deploy addresses (…-abc123xyz-team.vercel.app) change on every push, so Strava can't match them.
+  const perDeploy = /-[a-z0-9]{9}-[a-z0-9-]+\.vercel\.app$/.test(host);
   return (
+    <>
     <div className="adm-strava">
       <span className={`dot${s.connected ? " on" : ""}`} aria-hidden="true" />
       <span className="msg">{s.connected ? `Connected${s.name ? ` as ${s.name}` : ""}. Shows your latest run that’s visible to everyone on Strava.` : "Not connected. The widget stays hidden until you connect. Strava opens in a new tab, so nothing here is lost."}</span>
@@ -387,6 +389,22 @@ function StravaEditor() {
         </a>
       )}
     </div>
+    {!s.connected && (
+      <div className="adm-strava-help">
+        <p>
+          Before connecting, open <b>strava.com/settings/api</b> and set <b>Authorization Callback Domain</b> to exactly:
+        </p>
+        <code className="adm-copy">{host}</code>
+        <p>Just the domain: no https://, no slash. If Strava says “redirect_uri invalid”, this is the setting that doesn’t match.</p>
+        {perDeploy && (
+          <p className="adm-err">
+            This address belongs to a single deploy and changes every time you push. Open the admin from the branch’s preview address instead
+            (Vercel: the study-redesign row under Active Branches, or the Domains list on the deployment), then use that domain.
+          </p>
+        )}
+      </div>
+    )}
+    </>
   );
 }
 
