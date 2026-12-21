@@ -168,7 +168,7 @@ export default function StudyScene({ content }: { content: StudyContent }) {
       t.skySafety = window.setTimeout(() => {
         setSky("idle");
         nextVisit.current();
-      }, (day ? 11_000 : 24_000) * 2 + 10_000);
+      }, (day ? 12_000 : 24_000) * 2 + 10_000);
     };
     nextVisit.current = () => {
       window.clearTimeout(t.sky);
