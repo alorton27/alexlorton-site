@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cryptid Clash</title>
+<style>
+/* ============================================================
+   Base: black page, the game fills the screen
+   ============================================================ */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: #F2EFE8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { overflow: hidden; -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+#game-root { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+/* The playfield: the canvas is scaled to fit, keeping 16:9 */
+#stage-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+#game-canvas { display: block; border-radius: 6px; background: #111; touch-action: manipulation; }
+#game-canvas.picking { cursor: crosshair; }
+
+/* ============================================================
+   Arcade-style buttons
+   ============================================================ */
+.arcade-btn {
+  min-height: 44px; padding: 0 18px; border: 3px solid #000; border-radius: 10px; cursor: pointer;
+  background: #FFC93C; color: #140E02; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  box-shadow: 0 4px 0 #8A5A00; transition: transform 0.05s, box-shadow 0.05s;
+}
+.arcade-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8A5A00; }
+.arcade-btn:focus-visible, .choice-card:focus-visible, .ghost-btn:focus-visible, .step-btn:focus-visible { outline: 3px solid #7FD4FF; outline-offset: 2px; }
+.arcade-btn.secondary { background: #2A2F3A; color: #F2EFE8; box-shadow: 0 4px 0 #11141A; }
+.arcade-btn.special { background: #B48CFF; color: #160A2E; box-shadow: 0 4px 0 #5B3AA8; }
+.arcade-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ghost-btn { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #3A3F4A; background: transparent; color: #D8D4CC; cursor: pointer; }
+.ghost-btn[aria-pressed="true"] { background: #F2EFE8; color: #111; border-color: #F2EFE8; }
+
+/* ============================================================
+   Control panel under the playfield (angle, velocity, throw)
+   ============================================================ */
+#control-panel {
+  flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 10px 14px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #0B0C0F; border-top: 1px solid #22252C;
+}
+#control-panel[hidden] { display: none; }
+#panel-top { flex-basis: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+#turn-label { grid-column: 2; text-align: center; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px; }
+#panel-tools { grid-column: 3; justify-self: end; display: flex; gap: 6px; }
+#panel-tools .ghost-btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 640px) {
+  #panel-top { grid-template-columns: 1fr auto; }
+  #turn-label { grid-column: 1; text-align: left; font-size: 12px; }
+  #panel-tools { grid-column: 2; }
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A9A49A; }
+.field input {
+  width: 104px; height: 44px; padding: 0 10px; border-radius: 8px; border: 2px solid #3A3F4A; background: #15171C; color: #fff;
+  font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.field input:focus { outline: none; border-color: #7FD4FF; }
+.field input[aria-invalid="true"] { border-color: #FF6B5E; }
+.field-error { min-height: 16px; font-size: 12px; color: #FF8C80; max-width: 180px; }
+#weather-picker, #move-picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; flex-basis: 100%; }
+#weather-picker[hidden], #move-picker[hidden], #aim-controls[hidden] { display: none; }
+#aim-controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; justify-content: center; }
+#move-picker input[type="range"] { width: min(320px, 60vw); accent-color: #FFC93C; }
+
+/* ============================================================
+   Menus: full-screen overlay with choice cards
+   ============================================================ */
+#menu-overlay {
+  position: absolute; inset: 0; z-index: 5; overflow-y: auto; background: radial-gradient(ellipse at 50% 0%, #1D1A2E 0%, #07070A 70%);
+  display: flex; flex-direction: column; align-items: center; padding: 28px 16px 40px; gap: 18px;
+}
+#menu-overlay[hidden] { display: none; }
+.game-title {
+  margin: 0; font-family: Impact, "Arial Black", "Helvetica Neue", sans-serif; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
+  font-size: clamp(36px, 7vw, 76px); line-height: 1; color: #FFC93C; text-shadow: 4px 4px 0 #B3261E, 8px 8px 0 #000;
+}
+.menu-step { width: min(980px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.menu-step[hidden] { display: none; }
+.menu-step h2 { margin: 0; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+.menu-sub { margin: 0; color: #B9B4AA; text-align: center; font-size: 15px; max-width: 560px; }
+.choice-grid { display: grid; gap: 12px; width: 100%; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.choice-grid.wide { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.choice-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 12px; cursor: pointer; text-align: center;
+  border: 3px solid #2B2F39; background: #12141A; color: #F2EFE8;
+}
+.choice-card:hover { border-color: #5A6070; }
+.choice-card[aria-pressed="true"] { border-color: #FFC93C; background: #1E1A0C; }
+.choice-card .card-name { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; font-size: 14px; }
+.choice-card .card-sub { font-size: 12px; color: #A9A49A; }
+.choice-card canvas { width: 100%; height: auto; border-radius: 8px; background: #1B1E26; }
+.choice-card.taken { opacity: 0.4; }
+.menu-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.step-btn { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #3A3F4A; background: #15171C; color: #fff; font-size: 24px; font-weight: 800; cursor: pointer; }
+#points-value { min-width: 64px; text-align: center; font-family: Impact, "Arial Black", sans-serif; font-size: 44px; color: #FFC93C; }
+.menu-error { min-height: 18px; color: #FF8C80; font-size: 14px; text-align: center; }
+.how-to { color: #B9B4AA; font-size: 14px; line-height: 1.55; max-width: 640px; margin: 0; padding-left: 18px; }
+
+/* Messages over the playfield (K.O., point won, special found) */
+#banner {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; text-align: center;
+  font-family: Impact, "Arial Black", sans-serif; text-transform: uppercase; letter-spacing: 0.04em; color: #FFC93C;
+  text-shadow: 3px 3px 0 #B3261E, 6px 6px 0 #000; font-size: clamp(20px, min(5vw, 8vh), 56px); width: max-content; max-width: 94%; line-height: 1.05; opacity: 0; transition: opacity 0.2s;
+}
+#banner.show { opacity: 1; }
+#banner small { display: block; font-size: 0.42em; color: #F2EFE8; text-shadow: 2px 2px 0 #000; letter-spacing: 0.06em; margin-top: 6px; }
+
+/* Top-right toggles */
+#corner-buttons { position: absolute; top: 14px; right: 14px; z-index: 4; display: flex; gap: 8px; }
+#corner-buttons .ghost-btn { background: rgba(0, 0, 0, 0.55); }
+#rotate-hint { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 2; font-size: 12px; color: #B9B4AA; background: rgba(0,0,0,0.6); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+@media (orientation: portrait) and (max-width: 700px) { #rotate-hint { display: block; } }
+
+/* Match over */
+#match-over { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+#match-over[hidden] { display: none; }
+#final-score { font-family: Impact, "Arial Black", sans-serif; font-size: 40px; color: #F2EFE8; }
+
+/* Short screens (phones held sideways): everything in one compact row
+   so the playfield keeps as much height as possible. */
+@media (max-height: 520px) {
+  #stage-wrap { padding: 4px; }
+  #control-panel { flex-wrap: nowrap; align-items: center; padding: 4px 10px calc(4px + env(safe-area-inset-bottom)); gap: 8px; }
+  #panel-top { display: contents; }
+  #turn-label { order: -1; flex: 0 1 150px; text-align: left; font-size: 11px; line-height: 1.25; }
+  #panel-tools { order: 9; flex-direction: column; gap: 4px; }
+  #panel-tools .ghost-btn { min-height: 26px; padding: 0 10px; font-size: 11px; }
+  #aim-controls, #weather-picker, #move-picker { flex-wrap: nowrap; gap: 8px; align-items: flex-end; flex-basis: auto; }
+  #weather-picker .card-sub, #move-picker .card-sub { display: none; }
+  #weather-picker .arcade-btn { padding: 0 10px; }
+  .field { gap: 2px; }
+  .field label { font-size: 10px; }
+  .field input { height: 38px; width: 84px; font-size: 17px; }
+  .field-error { min-height: 0; font-size: 11px; max-width: 140px; }
+  .arcade-btn { min-height: 38px; padding: 0 12px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .arcade-btn, #banner { transition: none; } }
+</style>
+</head>
+<body>
+<!-- ============================================================
+     Layout: playfield on top, controls below, menus over everything
+     ============================================================ -->
+<div id="game-root">
+  <div id="stage-wrap">
+    <canvas id="game-canvas" role="img" aria-label="Cryptid Clash playfield"></canvas>
+    <div id="banner" aria-hidden="true"></div>
+    <p id="rotate-hint">Turn your phone sideways for a bigger view</p>
+
+    <!-- Menus -->
+    <div id="menu-overlay">
+      <div id="corner-buttons">
+        <button type="button" class="ghost-btn sound-toggle" aria-pressed="false">Sound off</button>
+      </div>
+      <h1 class="game-title">Cryptid Clash</h1>
+
+      <section class="menu-step" id="step-mode" aria-labelledby="mode-heading">
+        <h2 id="mode-heading">Choose a mode</h2>
+        <p class="menu-sub">Take turns lobbing things across the wilds. Set your angle and velocity, watch the wind, and knock out the other cryptid.</p>
+        <div class="choice-grid wide" role="group" aria-label="Game mode">
+          <button type="button" class="choice-card" data-mode="1p" aria-pressed="false"><span class="card-name">1 Player</span><span class="card-sub">You against the computer</span></button>
+          <button type="button" class="choice-card" data-mode="2p" aria-pressed="false"><span class="card-name">2 Players</span><span class="card-sub">Pass the device back and forth</span></button>
+        </div>
+        <div id="difficulty-row" class="menu-row" role="group" aria-label="Computer difficulty" hidden>
+          <span class="card-sub">Computer:</span>
+          <button type="button" class="ghost-btn" data-difficulty="easy" aria-pressed="false">Easy</button>
+          <button type="button" class="ghost-btn" data-difficulty="normal" aria-pressed="true">Normal</button>
+          <button type="button" class="ghost-btn" data-difficulty="hard" aria-pressed="false">Hard</button>
+        </div>
+        <p class="menu-error" id="mode-error" role="alert"></p>
+        <button type="button" class="arcade-btn" id="mode-next">Next</button>
+        <ul class="how-to">
+          <li>Angle is 0–90°, measured up from the ground toward your opponent. Velocity is 1–100.</li>
+          <li>Wind changes every point. The arrow at the top shows which way it blows.</li>
+          <li>Each player finds one special during the match: move, weather, multi-shot, shield or aim line.</li>
+        </ul>
+      </section>
+
+      <section class="menu-step" id="step-cryptid" aria-labelledby="cryptid-heading" hidden>
+        <h2 id="cryptid-heading">Player 1, pick your cryptid</h2>
+        <div class="choice-grid" id="cryptid-grid" role="group" aria-labelledby="cryptid-heading"></div>
+        <p class="menu-error" id="cryptid-error" role="alert"></p>
+        <div class="menu-row">
+          <button type="button" class="arcade-btn secondary" id="cryptid-back">Back</button>
+          <button type="button" class="arcade-btn" id="cryptid-next">Next</button>
+        </div>
+      </section>
+
+      <section class="menu-step" id="step-stage" aria-labelledby="stage-heading" hidden>
+        <h2 id="stage-heading">Pick a stage</h2>
+        <div class="choice-grid wide" id="stage-grid" role="group" aria-labelledby="stage-heading"></div>
+        <p class="menu-error" id="stage-error" role="alert"></p>
+        <div class="menu-row">
+          <button type="button" class="arcade-btn secondary" id="stage-back">Back</button>
+          <button type="button" class="arcade-btn" id="stage-next">Next</button>
+        </div>
+      </section>
+
+      <section class="menu-step" id="step-points" aria-labelledby="points-heading" hidden>
+        <h2 id="points-heading">Play to how many points?</h2>
+        <div class="stepper">
+          <button type="button" class="step-btn" id="points-minus" aria-label="Fewer points">−</button>
+          <div id="points-value" aria-live="polite">3</div>
+          <button type="button" class="step-btn" id="points-plus" aria-label="More points">+</button>
+        </div>
+        <p class="menu-sub">First to this many knockouts wins (1–10).</p>
+        <div class="menu-row">
+          <button type="button" class="arcade-btn secondary" id="points-back">Back</button>
+          <button type="button" class="arcade-btn" id="start-button">Fight!</button>
+        </div>
+      </section>
+
+      <section id="match-over" aria-labelledby="winner-heading" hidden>
+        <h2 id="winner-heading" class="game-title" style="font-size: clamp(30px, 6vw, 60px)">Winner</h2>
+        <div id="final-score">0 – 0</div>
+        <div class="menu-row">
+          <button type="button" class="arcade-btn" id="rematch-button">Rematch</button>
+          <button type="button" class="arcade-btn secondary" id="new-match-button">New match</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Controls for the current turn -->
+  <form id="control-panel" novalidate hidden>
+    <div id="panel-top">
+      <div id="turn-label" aria-live="polite">Player 1</div>
+      <div id="panel-tools">
+        <button type="button" class="ghost-btn sound-toggle" aria-pressed="false">Sound off</button>
+        <button type="button" id="quit-button" class="ghost-btn">Menu</button>
+      </div>
+    </div>
+    <div id="aim-controls">
+      <div class="field">
+        <label for="angle-input">Angle (0–90)</label>
+        <input id="angle-input" type="number" inputmode="decimal" min="0" max="90" step="1" aria-describedby="angle-error" autocomplete="off">
+        <div class="field-error" id="angle-error" role="alert"></div>
+      </div>
+      <div class="field">
+        <label for="velocity-input">Velocity (1–100)</label>
+        <input id="velocity-input" type="number" inputmode="decimal" min="1" max="100" step="1" aria-describedby="velocity-error" autocomplete="off">
+        <div class="field-error" id="velocity-error" role="alert"></div>
+      </div>
+      <div class="field">
+        <button type="submit" class="arcade-btn" id="throw-button">Throw!</button>
+        <div class="field-error"></div>
+      </div>
+      <div class="field">
+        <button type="button" class="arcade-btn special" id="special-button" hidden>Special</button>
+        <div class="field-error"></div>
+      </div>
+    </div>
+    <div id="weather-picker" role="group" aria-label="Choose weather for your opponent's next throw" hidden>
+      <span class="card-sub">Weather for their next throw:</span>
+      <button type="button" class="arcade-btn secondary" data-weather="rain">Rain</button>
+      <button type="button" class="arcade-btn secondary" data-weather="snow">Snow</button>
+      <button type="button" class="arcade-btn secondary" data-weather="fog">Fog</button>
+      <button type="button" class="arcade-btn secondary" data-weather="gusts">Gusts</button>
+      <button type="button" class="ghost-btn" id="weather-cancel">Cancel</button>
+    </div>
+    <div id="move-picker" hidden>
+      <label for="move-range" class="card-sub">New spot (or tap the field):</label>
+      <input id="move-range" type="range" min="0" max="100" step="1" value="50">
+      <button type="button" class="arcade-btn" id="move-confirm">Move here</button>
+      <button type="button" class="ghost-btn" id="move-cancel">Cancel</button>
+    </div>
+  </form>
+  <div id="live-region" class="visually-hidden" aria-live="polite"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Cryptid Clash
+   A turn-based artillery game: pick a cryptid and a stage, then take
+   turns setting angle and velocity to knock out your opponent.
+   Everything is drawn in code on one canvas; no images or libraries.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   World constants. The game is simulated in a fixed 960 x 540
+   world and scaled to fit the screen.
+   ------------------------------------------------------------ */
+const WORLD_W = 960;
+const WORLD_H = 540;
+const GRAVITY = 380;          // px per second squared
+const SPEED_PER_POINT = 6.2;  // velocity 100 = 620 px/s
+const WIND_ACCEL = 9;         // px/s² of sideways push per point of wind
+const DRAG = { rain: 0.15, snow: 0.3 };   // drag in bad weather: rain shortens a throw ~10–20%, snow ~20–30%
+const FIXED_STEP = 1 / 120;   // physics step (seconds)
+const MAX_FLIGHT = 14;        // a throw that flies longer than this is a miss
+const CRYPTID_HALF_W = 17;    // hitbox half-width
+const CRYPTID_H = 46;         // hitbox height
+const SPECIALS = ["move", "weather", "multi", "shield", "aim"];
+const SPECIAL_NAMES = { move: "Move", weather: "Weather", multi: "Multi-shot", shield: "Shield", aim: "Aim line" };
+const SPECIAL_HELP = {
+  move: "Pick a new spot on your side of the field.",
+  weather: "Pick rain, snow, fog or gusts for your opponent's next throw.",
+  multi: "Your next throw splits into five pieces.",
+  shield: "Blocks the next throw that would hit you.",
+  aim: "Shows the start of your throw's path while you aim.",
+};
+
+/* ------------------------------------------------------------
+   The cast. Each cryptid has colours for its sprite and its own
+   projectile.
+   ------------------------------------------------------------ */
+const CRYPTIDS = [
+  { id: "sasquatch", name: "Sasquatch", throws: "a log", projectile: "log", color: "#7A4A2A" },
+  { id: "yeti", name: "Yeti", throws: "a big snowball", projectile: "snowball", color: "#E8EEF4" },
+  { id: "nessie", name: "Loch Ness Monster", short: "Nessie", throws: "a ball of seaweed", projectile: "seaweed", color: "#3F8F6B" },
+  { id: "mothman", name: "Mothman", throws: "a porch-light bulb", projectile: "bulb", color: "#3A3640" },
+  { id: "chupacabra", name: "Chupacabra", throws: "a cactus chunk", projectile: "cactus", color: "#6F8063" },
+  { id: "jerseydevil", name: "Jersey Devil", throws: "a flaming pine cone", projectile: "pinecone", color: "#7E2A2A" },
+  { id: "jackalope", name: "Jackalope", throws: "a spinning antler", projectile: "antler", color: "#B88B5A" },
+  { id: "thunderbird", name: "Thunderbird", throws: "a crackling storm rock", projectile: "stormrock", color: "#2E3A63" },
+];
+const CRYPTID_BY_ID = Object.fromEntries(CRYPTIDS.map((c) => [c.id, c]));
+const shortName = (c) => c.short || c.name;
+
+/* Projectile sizes (drawn radius) and blast radius (crater size). */
+const PROJECTILES = {
+  log: { size: 9, blast: 20, debris: ["#8A5A32", "#5E3A1E", "#C9A170"] },
+  snowball: { size: 9, blast: 18, debris: ["#FFFFFF", "#DDE8F2", "#B9CCDD"] },
+  seaweed: { size: 8, blast: 17, debris: ["#3F7F3A", "#2E5E2A", "#6FA45C"] },
+  bulb: { size: 7, blast: 17, debris: ["#FFF3B0", "#FFD34D", "#FFFFFF"] },
+  cactus: { size: 8, blast: 17, debris: ["#4E8A3E", "#2F5E25", "#E7D9A8"] },
+  pinecone: { size: 8, blast: 19, debris: ["#FF9A2E", "#FF5A1F", "#6B3F1E"] },
+  antler: { size: 9, blast: 16, debris: ["#E9DCC2", "#BFA780", "#8E7650"] },
+  stormrock: { size: 8, blast: 19, debris: ["#9AA3B5", "#7FD4FF", "#E8F6FF"] },
+};
+
+/* ------------------------------------------------------------
+   Stages: each has its own sky, palette and terrain generator
+   (see the Terrain section).
+   ------------------------------------------------------------ */
+const STAGES = [
+  { id: "mountain", name: "Snowy Mountain", sub: "Jagged peaks of different heights" },
+  { id: "forest", name: "Pine Forest", sub: "Tall pines between two clearings" },
+  { id: "hills", name: "Rolling Hills", sub: "Green hills, gentle and steep" },
+  { id: "marsh", name: "Marsh", sub: "Muddy islands in murky water" },
+];
+
+/* ------------------------------------------------------------
+   Small helpers
+   ------------------------------------------------------------ */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const lerp = (a, b, t) => a + (b - a) * t;
+/* A rough normal-distributed random number, for the computer's aim error. */
+const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 0.58;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ------------------------------------------------------------
+   Sound: tiny effects made with the Web Audio API. Off until the
+   player turns it on.
+   ------------------------------------------------------------ */
+const sound = {
+  on: false,
+  ctx: null,
+  ensure() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    return this.ctx;
+  },
+  /* A short tone that slides from one pitch to another. */
+  tone(from, to, dur, type = "square", vol = 0.08) {
+    if (!this.on) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), ctx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  },
+  /* A burst of noise, for explosions and splashes. */
+  noise(dur, vol = 0.2, lowpass = 1200) {
+    if (!this.on) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const src = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    src.buffer = buffer;
+    filter.type = "lowpass";
+    filter.frequency.value = lowpass;
+    gain.gain.value = vol;
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start();
+  },
+  throwSfx() { this.tone(220, 520, 0.18, "triangle", 0.07); },
+  boom() { this.noise(0.45, 0.25, 900); this.tone(120, 40, 0.35, "sine", 0.12); },
+  splash() { this.noise(0.35, 0.15, 2200); },
+  ko() { this.tone(660, 220, 0.5, "square", 0.08); setTimeout(() => this.tone(440, 110, 0.6, "square", 0.08), 180); },
+  power() { this.tone(523, 1046, 0.25, "triangle", 0.08); },
+  shield() { this.tone(900, 300, 0.3, "sine", 0.1); },
+};
+
+/* ============================================================
+   Sprites: cryptids and projectiles, drawn with canvas paths.
+   Chunky shapes with dark outlines for an arcade-fighter look.
+   Every cryptid is drawn facing right with its feet at (0, 0);
+   the caller flips it to face left.
+   ============================================================ */
+const OUTLINE = "#14110F";
+
+/* A thick rounded limb from (x, y) at an angle, outlined. */
+function limb(ctx, x, y, len, angle, width, color) {
+  const x2 = x + Math.cos(angle) * len;
+  const y2 = y + Math.sin(angle) * len;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = width + 4;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+  return [x2, y2];
+}
+
+/* Fill and outline the current path. */
+function paint(ctx, fill, lw = 2.5) {
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = OUTLINE;
+  ctx.stroke();
+}
+
+function ellipse(ctx, x, y, rx, ry, fill, rot = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  paint(ctx, fill);
+}
+
+/* A shaggy, zig-zag edged blob for furry bodies. */
+function shaggy(ctx, x, y, rx, ry, fill, spikes = 14, depth = 3) {
+  ctx.beginPath();
+  for (let i = 0; i <= spikes * 2; i++) {
+    const a = (i / (spikes * 2)) * Math.PI * 2;
+    const r = i % 2 === 0 ? 1 : 1 - depth / Math.min(rx, ry);
+    const px = x + Math.cos(a) * rx * r;
+    const py = y + Math.sin(a) * ry * r;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  paint(ctx, fill);
+}
+
+function eye(ctx, x, y, r, color = "#FFFFFF", pupil = OUTLINE) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  ctx.beginPath(); ctx.arc(x + r * 0.3, y, r * 0.5, 0, Math.PI * 2); ctx.fillStyle = pupil; ctx.fill();
+}
+
+function glowEye(ctx, x, y, r, color) {
+  ctx.save();
+  ctx.shadowColor = color; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+
+/* Arm angles for each pose: [back arm, front (throwing) arm], in radians. */
+function armAngles(pose, t) {
+  if (pose === "throw") return [1.9, -2.2 + Math.min(1, t * 4) * 2.4];  // wind-up then follow-through
+  if (pose === "win") return [-2.0 + Math.sin(t * 10) * 0.3, -1.1 + Math.sin(t * 10 + 1) * 0.3];
+  if (pose === "aim") return [1.8, -2.4];
+  return [1.85 + Math.sin(t * 2) * 0.05, 1.35 + Math.sin(t * 2 + 1) * 0.05];
+}
+
+/* ---------- Humanoids: Sasquatch and Yeti share a body plan ---------- */
+function drawApe(ctx, pose, t, fur, furDark, face, horns) {
+  const [back, front] = armAngles(pose, t);
+  limb(ctx, -5, -20, 13, 1.75, 7, furDark);
+  limb(ctx, 5, -20, 13, 1.4, 7, furDark);
+  limb(ctx, -7, -32, 15, back, 6, furDark);
+  shaggy(ctx, 0, -27, 13, 15, fur, 12, 3);
+  ctx.beginPath(); ctx.ellipse(2, -24, 7, 9, 0, 0, Math.PI * 2); ctx.fillStyle = face; ctx.globalAlpha = 0.5; ctx.fill(); ctx.globalAlpha = 1;
+  shaggy(ctx, 3, -43, 8.5, 8, fur, 9, 2);
+  if (horns) {
+    ctx.beginPath(); ctx.moveTo(-1, -49); ctx.quadraticCurveTo(-6, -56, -2, -59); ctx.quadraticCurveTo(-2, -53, 2, -50); ctx.closePath(); paint(ctx, "#D9CBA8", 1.8);
+    ctx.beginPath(); ctx.moveTo(7, -49); ctx.quadraticCurveTo(10, -56, 6, -59); ctx.quadraticCurveTo(6, -53, 4, -50); ctx.closePath(); paint(ctx, "#D9CBA8", 1.8);
+  }
+  ellipse(ctx, 6, -41, 5.5, 5.5, face);
+  ctx.fillStyle = OUTLINE; ctx.fillRect(3.5, -45.5, 6, 1.6);   // heavy brow
+  eye(ctx, 5, -43, 1.4); eye(ctx, 9, -43, 1.4);
+  ctx.beginPath(); ctx.moveTo(5, -38.5); ctx.lineTo(10, -38.5); ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1.5; ctx.stroke();
+  limb(ctx, 7, -32, 15, front, 6.5, fur);
+}
+
+function drawSasquatch(ctx, pose, t) { drawApe(ctx, pose, t, "#7A4A2A", "#5A341C", "#C9A17A", false); }
+function drawYeti(ctx, pose, t) { drawApe(ctx, pose, t, "#EEF2F6", "#C9D3DE", "#7FA6C9", true); }
+
+/* ---------- Nessie: humps on the ground and a long swinging neck ---------- */
+function drawNessie(ctx, pose, t) {
+  const sway = pose === "throw" ? -0.6 + Math.min(1, t * 4) * 1.1 : pose === "win" ? Math.sin(t * 8) * 0.3 : Math.sin(t * 2) * 0.06;
+  ellipse(ctx, -14, -6, 9, 6, "#357A5B");                      // back hump
+  ctx.beginPath(); ctx.moveTo(-22, -3); ctx.quadraticCurveTo(-32, -2, -34, -8); ctx.quadraticCurveTo(-28, -5, -20, -7); ctx.closePath(); paint(ctx, "#357A5B"); // tail
+  ellipse(ctx, 0, -10, 15, 10, "#3F8F6B");                     // body
+  ctx.beginPath(); ctx.ellipse(0, -6, 11, 4, 0, 0, Math.PI); ctx.fillStyle = "#9BCB9E"; ctx.fill(); // belly
+  ellipse(ctx, 10, -2, 5, 2.5, "#2F6E52", 0.3);                // flipper
+  // neck: a thick curve whose tip swings with the pose
+  const hx = 12 + Math.sin(sway) * 14, hy = -44 + Math.abs(Math.sin(sway)) * 4;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = 13;
+  ctx.beginPath(); ctx.moveTo(6, -14); ctx.quadraticCurveTo(14, -30, hx, hy); ctx.stroke();
+  ctx.strokeStyle = "#3F8F6B"; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(6, -14); ctx.quadraticCurveTo(14, -30, hx, hy); ctx.stroke();
+  ellipse(ctx, hx + 4, hy - 1, 8, 5.5, "#3F8F6B", 0.15);       // head
+  eye(ctx, hx + 5, hy - 3, 1.8);
+  ctx.beginPath(); ctx.arc(hx + 10, hy, 0.9, 0, Math.PI * 2); ctx.fillStyle = OUTLINE; ctx.fill(); // nostril
+  ctx.fillStyle = "#2F6E52";
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-10 + i * 6, -18 + Math.abs(i - 1.5) * 1.5, 1.6, 0, Math.PI * 2); ctx.fill(); } // spots
+}
+
+/* ---------- Mothman: tall, dark, huge wings, glowing red eyes ---------- */
+function drawMothman(ctx, pose, t) {
+  const flap = pose === "win" ? Math.sin(t * 14) * 0.35 : pose === "throw" ? 0.25 : Math.sin(t * 3) * 0.08;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(0, -34); ctx.rotate(side * (0.25 + flap)); ctx.scale(side, 1);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(24, -24, 30, -6); ctx.quadraticCurveTo(26, 6, 30, 18); ctx.quadraticCurveTo(14, 10, 0, 12); ctx.closePath();
+    paint(ctx, side < 0 ? "#26232B" : "#33303A");
+    ctx.strokeStyle = "#55505E"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(2, 2); ctx.lineTo(26, -8); ctx.moveTo(2, 6); ctx.lineTo(26, 8); ctx.stroke();
+    ctx.restore();
+  }
+  const [back, front] = armAngles(pose, t);
+  limb(ctx, -3, -18, 18, 1.7, 4, "#26232B");
+  limb(ctx, 3, -18, 18, 1.45, 4, "#26232B");
+  ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(-6, -40); ctx.quadraticCurveTo(0, -46, 6, -40); ctx.lineTo(8, -20); ctx.closePath(); paint(ctx, "#3A3640");
+  ellipse(ctx, 0, -46, 7, 7, "#3A3640");
+  glowEye(ctx, -2, -47, 2.4, "#FF2E2E"); glowEye(ctx, 4, -47, 2.4, "#FF2E2E");
+  limb(ctx, 5, -36, 14, front, 3.5, "#3A3640");
+  limb(ctx, -5, -36, 12, back, 3.5, "#2A2730");
+}
+
+/* ---------- Chupacabra: a spiny, lean, four-legged beast ---------- */
+function drawChupacabra(ctx, pose, t) {
+  const lift = pose === "throw" ? -0.35 + Math.min(1, t * 4) * 0.5 : pose === "win" ? Math.sin(t * 9) * 0.2 : 0;
+  ctx.save(); ctx.translate(0, -12); ctx.rotate(lift * 0.4); ctx.translate(0, 12);
+  limb(ctx, -10, -16, 15, 1.75, 4, "#55664E");
+  limb(ctx, 9, -16, 15, 1.35, 4, "#55664E");
+  ctx.beginPath(); ctx.moveTo(-16, -20); ctx.quadraticCurveTo(-28, -30, -30, -22); ctx.strokeStyle = OUTLINE; ctx.lineWidth = 5; ctx.stroke();
+  ctx.strokeStyle = "#6F8063"; ctx.lineWidth = 3; ctx.stroke(); // tail
+  ellipse(ctx, 0, -20, 17, 8.5, "#6F8063");
+  ctx.fillStyle = "#8EA081"; ctx.beginPath(); ctx.ellipse(2, -16, 10, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 6; i++) {                                // back spines
+    const sx = -12 + i * 5;
+    ctx.beginPath(); ctx.moveTo(sx - 2.5, -27); ctx.lineTo(sx, -36 - (i % 2) * 3); ctx.lineTo(sx + 2.5, -27); ctx.closePath(); paint(ctx, "#C23B3B", 1.5);
+  }
+  limb(ctx, -13, -16, 15, 1.6, 4.5, "#6F8063");
+  limb(ctx, 12, -16, 15, 1.5, 4.5, "#6F8063");
+  ctx.save(); ctx.translate(16, -24); ctx.rotate(-0.25 + lift);
+  ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(14, -2); ctx.lineTo(15, 3); ctx.lineTo(-2, 6); ctx.closePath(); paint(ctx, "#6F8063");
+  ctx.beginPath(); ctx.moveTo(-2, -5); ctx.lineTo(-4, -14); ctx.lineTo(2, -6); ctx.closePath(); paint(ctx, "#6F8063", 1.8); // ear
+  glowEye(ctx, 4, -2, 1.8, "#FF3B30");
+  ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.moveTo(9, 2.5); ctx.lineTo(10, 5.5); ctx.lineTo(11, 2.5); ctx.fill(); // fang
+  ctx.restore();
+  ctx.restore();
+}
+
+/* ---------- Jersey Devil: goat legs, bat wings, horned horse head ---------- */
+function drawJerseyDevil(ctx, pose, t) {
+  const flap = pose === "win" ? Math.sin(t * 14) * 0.4 : Math.sin(t * 3) * 0.1;
+  ctx.save(); ctx.translate(-4, -36); ctx.rotate(-0.4 - flap);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-26, -16); ctx.lineTo(-22, -4); ctx.lineTo(-30, 2); ctx.lineTo(-20, 6); ctx.lineTo(-24, 14); ctx.lineTo(-4, 8); ctx.closePath();
+  paint(ctx, "#4E1A1A"); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(-6, -18); ctx.quadraticCurveTo(-22, -10, -24, -22); ctx.strokeStyle = OUTLINE; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = "#7E2A2A"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-24, -22); ctx.lineTo(-29, -25); ctx.lineTo(-24, -27); ctx.closePath(); paint(ctx, "#7E2A2A", 1.5); // tail tip
+  const [back, front] = armAngles(pose, t);
+  // goat legs: thigh then shin bending back
+  for (const lx of [-4, 5]) {
+    const [kx, ky] = limb(ctx, lx, -20, 9, 1.2, 6, "#5E1F1F");
+    const [fx, fy] = limb(ctx, kx, ky, 10, 1.95, 4.5, "#5E1F1F");
+    ctx.fillStyle = OUTLINE; ctx.fillRect(fx - 3, fy - 1, 6, 3);
+  }
+  ellipse(ctx, 0, -28, 9, 11, "#7E2A2A");
+  limb(ctx, -6, -34, 12, back, 4, "#5E1F1F");
+  ctx.save(); ctx.translate(3, -42); ctx.rotate(0.35);
+  ctx.beginPath(); ctx.moveTo(-5, -6); ctx.lineTo(9, -3); ctx.lineTo(12, 4); ctx.lineTo(-3, 6); ctx.closePath(); paint(ctx, "#7E2A2A");
+  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(-1, -49); ctx.quadraticCurveTo(-4, -58, 2, -61); ctx.lineTo(1, -50); ctx.closePath(); paint(ctx, "#E3D7BE", 1.5);
+  ctx.beginPath(); ctx.moveTo(4, -49); ctx.quadraticCurveTo(4, -58, 10, -59); ctx.lineTo(6, -49); ctx.closePath(); paint(ctx, "#E3D7BE", 1.5);
+  glowEye(ctx, 6, -46, 1.6, "#FFD23F");
+  limb(ctx, 6, -34, 13, front, 4, "#7E2A2A");
+}
+
+/* ---------- Jackalope: a sitting rabbit with deer antlers ---------- */
+function drawJackalope(ctx, pose, t) {
+  const hop = pose === "win" ? Math.abs(Math.sin(t * 8)) * -6 : 0;
+  ctx.save(); ctx.translate(0, hop);
+  ellipse(ctx, -12, -6, 5, 5, "#F4EBDD");                      // tail
+  ellipse(ctx, 6, -2, 9, 3, "#B88B5A");                        // big foot
+  ellipse(ctx, -2, -14, 13, 12, "#B88B5A");                    // body
+  ctx.fillStyle = "#E8D7BC"; ctx.beginPath(); ctx.ellipse(4, -12, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
+  const [, front] = armAngles(pose, t);
+  limb(ctx, 6, -18, 8, front, 3.5, "#B88B5A");
+  // antlers
+  ctx.strokeStyle = "#E9DCC2"; ctx.lineCap = "round";
+  for (const [bx, dir] of [[4, -1], [9, 1]]) {
+    ctx.lineWidth = 4.5; ctx.strokeStyle = OUTLINE;
+    const path = () => { ctx.beginPath(); ctx.moveTo(bx, -36); ctx.lineTo(bx + dir * 4, -46); ctx.lineTo(bx + dir * 9, -52); ctx.moveTo(bx + dir * 4, -46); ctx.lineTo(bx - dir * 1, -53); ctx.moveTo(bx + dir * 2, -41); ctx.lineTo(bx + dir * 8, -43); };
+    path(); ctx.stroke();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = "#E9DCC2"; path(); ctx.stroke();
+  }
+  ellipse(ctx, 0, -38, 3, 9, "#B88B5A", -0.4);                 // ears
+  ellipse(ctx, 0, -38, 1.4, 6, "#E8A9A0", -0.4);
+  ellipse(ctx, 7, -30, 8, 7, "#B88B5A");                       // head
+  eye(ctx, 10, -32, 1.8);
+  ctx.beginPath(); ctx.arc(14.5, -29, 1.3, 0, Math.PI * 2); ctx.fillStyle = "#E06C75"; ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- Thunderbird: a giant storm bird with lightning wings ---------- */
+function drawThunderbird(ctx, pose, t) {
+  const raise = pose === "throw" ? -1.2 + Math.min(1, t * 4) * 1.6 : pose === "win" ? -0.9 + Math.sin(t * 12) * 0.4 : Math.sin(t * 2) * 0.05;
+  limb(ctx, -3, -12, 11, 1.6, 3.5, "#E3B23C");
+  limb(ctx, 4, -12, 11, 1.5, 3.5, "#E3B23C");
+  ctx.beginPath(); ctx.moveTo(-10, -18); ctx.lineTo(-22, -10); ctx.lineTo(-20, -4); ctx.lineTo(-8, -12); ctx.closePath(); paint(ctx, "#1F2846"); // tail
+  ellipse(ctx, 0, -22, 11, 13, "#2E3A63");
+  ctx.save(); ctx.translate(-2, -28); ctx.rotate(raise);           // wing
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-30, -6); ctx.lineTo(-26, 2); ctx.lineTo(-32, 6); ctx.lineTo(-24, 9); ctx.lineTo(-28, 14); ctx.lineTo(-4, 10); ctx.closePath();
+  paint(ctx, "#25305A");
+  ctx.beginPath(); ctx.moveTo(-6, 3); ctx.lineTo(-14, 1); ctx.lineTo(-12, 5); ctx.lineTo(-22, 4); ctx.strokeStyle = "#FFD23F"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  ellipse(ctx, 5, -38, 7.5, 7, "#E9ECF2");                     // white head
+  ctx.beginPath(); ctx.moveTo(11, -40); ctx.lineTo(19, -37); ctx.quadraticCurveTo(17, -33, 12, -34); ctx.closePath(); paint(ctx, "#FFC93C", 1.8); // beak
+  eye(ctx, 8, -40, 1.7);
+  ctx.fillStyle = OUTLINE; ctx.fillRect(5, -43.5, 6, 1.4);
+}
+
+const DRAW_CRYPTID = {
+  sasquatch: drawSasquatch, yeti: drawYeti, nessie: drawNessie, mothman: drawMothman,
+  chupacabra: drawChupacabra, jerseydevil: drawJerseyDevil, jackalope: drawJackalope, thunderbird: drawThunderbird,
+};
+
+/* Draw a cryptid with feet at (x, y). facing: 1 = right, -1 = left. */
+function drawCryptid(ctx, id, x, y, facing, pose = "idle", t = 0, extra = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (extra.rot) ctx.rotate(extra.rot);
+  if (pose === "idle" && !reducedMotion.matches) ctx.translate(0, Math.sin(t * 3) * 0.8);
+  ctx.scale(facing, 1);
+  if (extra.alpha !== undefined) ctx.globalAlpha = extra.alpha;
+  // soft ground shadow
+  if (!extra.noShadow) { ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(0, 1, 16, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+  DRAW_CRYPTID[id](ctx, pose, t);
+  ctx.restore();
+}
+
+/* ---------- Projectiles ---------- */
+function drawProjectile(ctx, type, x, y, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  switch (type) {
+    case "log":
+      ctx.beginPath(); ctx.roundRect(-11, -5, 22, 10, 4); paint(ctx, "#8A5A32", 2);
+      ctx.strokeStyle = "#5E3A1E"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-7, -2); ctx.lineTo(5, -2); ctx.moveTo(-4, 2); ctx.lineTo(8, 2); ctx.stroke();
+      ellipse(ctx, 11, 0, 3, 5, "#C9A170");
+      ctx.strokeStyle = "#8A5A32"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(11, 0, 1.4, 2.5, 0, 0, Math.PI * 2); ctx.stroke();
+      break;
+    case "snowball":
+      ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); paint(ctx, "#FFFFFF", 2);
+      ctx.fillStyle = "#C9D9E8"; ctx.beginPath(); ctx.arc(3, 3, 4, 0, Math.PI * 2); ctx.fill();
+      break;
+    case "seaweed":
+      ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); paint(ctx, "#3F7F3A", 2);
+      ctx.strokeStyle = "#6FA45C"; ctx.lineWidth = 1.6;
+      for (let i = 0; i < 5; i++) { const a = i * 1.3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 3, Math.sin(a) * 3); ctx.quadraticCurveTo(Math.cos(a + 0.6) * 10, Math.sin(a + 0.6) * 10, Math.cos(a + 0.2) * 12, Math.sin(a + 0.2) * 12); ctx.stroke(); }
+      break;
+    case "bulb":
+      ctx.save(); ctx.shadowColor = "#FFE680"; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(0, -2, 7, 0, Math.PI * 2); paint(ctx, "#FFF3B0", 1.8); ctx.restore();
+      ctx.beginPath(); ctx.rect(-3.5, 4, 7, 5); paint(ctx, "#9AA0A6", 1.5);
+      break;
+    case "cactus":
+      ctx.beginPath(); ctx.roundRect(-4.5, -9, 9, 18, 4.5); paint(ctx, "#4E8A3E", 2);
+      ctx.beginPath(); ctx.roundRect(4, -4, 6, 4, 2); paint(ctx, "#4E8A3E", 1.5);
+      ctx.strokeStyle = "#E7D9A8"; ctx.lineWidth = 1;
+      for (let i = -6; i <= 6; i += 4) { ctx.beginPath(); ctx.moveTo(-4.5, i); ctx.lineTo(-7.5, i - 1); ctx.moveTo(4.5, i + 2); ctx.lineTo(7.5, i + 1); ctx.stroke(); }
+      break;
+    case "pinecone":
+      ctx.save(); ctx.shadowColor = "#FF7A1F"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(-8, -4); ctx.quadraticCurveTo(-16, 0, -8, 4); ctx.fillStyle = "#FFB238"; ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(0, 0, 9, 6, 0, 0, Math.PI * 2); paint(ctx, "#6B3F1E", 2);
+      ctx.strokeStyle = "#A8693A"; ctx.lineWidth = 1;
+      for (let i = -5; i <= 5; i += 3.3) { ctx.beginPath(); ctx.moveTo(i, -5); ctx.lineTo(i + 2, 0); ctx.lineTo(i, 5); ctx.stroke(); }
+      break;
+    case "antler":
+      ctx.lineCap = "round";
+      for (const [w, c] of [[5, OUTLINE], [2.6, "#E9DCC2"]]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c;
+        ctx.beginPath(); ctx.moveTo(-10, 4); ctx.quadraticCurveTo(0, -2, 10, -6); ctx.moveTo(-2, 1); ctx.lineTo(0, -7); ctx.moveTo(4, -2); ctx.lineTo(8, -10); ctx.stroke();
+      }
+      break;
+    case "stormrock":
+      ctx.beginPath(); ctx.moveTo(-8, -3); ctx.lineTo(-3, -8); ctx.lineTo(6, -7); ctx.lineTo(9, 1); ctx.lineTo(4, 8); ctx.lineTo(-6, 6); ctx.closePath(); paint(ctx, "#8C93A3", 2);
+      ctx.strokeStyle = "#7FD4FF"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-4, -4); ctx.lineTo(0, 0); ctx.lineTo(-2, 2); ctx.lineTo(4, 5); ctx.stroke();
+      break;
+  }
+  ctx.restore();
+}
+
+/* A portrait for the menu cards: the cryptid on a little plinth. */
+function drawPortrait(canvas, id) {
+  const ctx = canvas.getContext("2d");
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = 150, h = 110;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#2A2F45"); g.addColorStop(1, "#151821");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#0D0F14"; ctx.fillRect(0, h - 18, w, 18);
+  ctx.save(); ctx.translate(w / 2 - 8, h - 18); ctx.scale(1.35, 1.35);
+  drawCryptid(ctx, id, 0, 0, 1, "aim", 0);
+  ctx.restore();
+}
+
+/* ============================================================
+   Terrain
+   The ground is a height map: surface[x] is the y of the top
+   of the ground in column x. "base" is the true ground under
+   trees and trunks, so a tree is the part between surface and
+   base. Throws carve craters by pushing the surface down.
+   ============================================================ */
+function makeTerrain(stageId) {
+  const t = {
+    stage: stageId,
+    surface: new Float32Array(WORLD_W),
+    base: new Float32Array(WORLD_W),
+    waterY: null,
+    spots: [randInt(70, 200), randInt(WORLD_W - 200, WORLD_W - 70)],  // where the two cryptids start
+    trees: [],
+    seed: Math.random() * 1000,
+  };
+  if (stageId === "mountain") genMountain(t);
+  else if (stageId === "forest") genForest(t);
+  else if (stageId === "hills") genHills(t);
+  else genMarsh(t);
+  for (const x of t.spots) flattenPad(t, x);
+  return t;
+}
+
+/* Smoothly join random heights placed every `gap` pixels. */
+function controlCurve(points, gap) {
+  const out = new Float32Array(WORLD_W);
+  for (let x = 0; x < WORLD_W; x++) {
+    const i = Math.floor(x / gap);
+    const f = (x - i * gap) / gap;
+    const k = (1 - Math.cos(f * Math.PI)) / 2;
+    out[x] = lerp(points[i], points[Math.min(points.length - 1, i + 1)], k);
+  }
+  return out;
+}
+
+/* Snowy Mountain: jagged peaks, usually tallest between the players. */
+function genMountain(t) {
+  const gap = 48;
+  const pts = [];
+  for (let i = 0; i <= Math.ceil(WORLD_W / gap) + 1; i++) {
+    const mid = 1 - Math.abs((i * gap) / WORLD_W - 0.5) * 2;        // 0 at edges, 1 in the middle
+    pts.push(lerp(rand(380, 450), rand(150, 330), mid * rand(0.6, 1)));
+  }
+  const curve = controlCurve(pts, gap);
+  let jag = 0;
+  for (let x = 0; x < WORLD_W; x++) {
+    if (x % 6 === 0) jag = rand(-5, 5);
+    t.surface[x] = clamp(curve[x] + jag, 120, 480);
+    t.base[x] = t.surface[x];
+  }
+}
+
+/* Pine Forest: low rolling ground with tall pines of different heights. */
+function genForest(t) {
+  const pts = [];
+  for (let i = 0; i <= 12; i++) pts.push(rand(420, 465));
+  const ground = controlCurve(pts, 90);
+  for (let x = 0; x < WORLD_W; x++) { t.base[x] = ground[x]; t.surface[x] = ground[x]; }
+  let x = t.spots[0] + rand(70, 95);
+  while (x < t.spots[1] - 70) {
+    const half = rand(20, 32);
+    // Pines near a player stay short enough to throw over; the tallest grow mid-field.
+    const nearest = Math.min(x - t.spots[0], t.spots[1] - x);
+    const room = clamp((nearest - 60) / 220, 0, 1);
+    const height = rand(60, 110) + room * rand(40, 170);
+    t.trees.push({ cx: x, half, top: ground[Math.floor(x)] - height });
+    x += half * 2 + rand(-6, 18);
+  }
+  for (const tree of t.trees) {
+    for (let cx = Math.floor(tree.cx - tree.half); cx <= tree.cx + tree.half; cx++) {
+      if (cx < 0 || cx >= WORLD_W) continue;
+      const y = tree.top + (Math.abs(cx - tree.cx) / tree.half) * (t.base[cx] - tree.top);
+      t.surface[cx] = Math.min(t.surface[cx], y);
+    }
+  }
+}
+
+/* Rolling Hills: a sum of waves, with a bigger hump somewhere in the middle. */
+function genHills(t) {
+  const waves = [0, 1, 2].map(() => ({ amp: rand(18, 45), len: rand(140, 320), ph: rand(0, Math.PI * 2) }));
+  const humpX = rand(WORLD_W * 0.35, WORLD_W * 0.65), humpH = rand(70, 190), humpW = rand(110, 190);
+  for (let x = 0; x < WORLD_W; x++) {
+    let y = 420;
+    for (const w of waves) y -= w.amp * Math.sin((x / w.len) * Math.PI * 2 + w.ph);
+    y -= humpH * Math.exp(-((x - humpX) ** 2) / (2 * humpW * humpW));
+    t.surface[x] = clamp(y, 180, 490);
+    t.base[x] = t.surface[x];
+  }
+}
+
+/* Marsh: water with muddy islands; dead cypress trunks stick up in the middle. */
+function genMarsh(t) {
+  t.waterY = 468;
+  for (let x = 0; x < WORLD_W; x++) { t.surface[x] = 505 + Math.sin(x / 37) * 4; t.base[x] = t.surface[x]; }
+  const mound = (cx, w, top) => {
+    for (let x = Math.floor(cx - w); x <= cx + w; x++) {
+      if (x < 0 || x >= WORLD_W) continue;
+      const k = 1 - ((x - cx) / w) ** 2;
+      const y = lerp(t.surface[x], top, Math.sqrt(Math.max(0, k)));
+      t.surface[x] = Math.min(t.surface[x], y); t.base[x] = t.surface[x];
+    }
+  };
+  mound(t.spots[0], rand(60, 80), rand(420, 445));
+  mound(t.spots[1], rand(60, 80), rand(420, 445));
+  const middles = randInt(2, 3);
+  for (let i = 0; i < middles; i++) mound(lerp(330, 630, (i + rand(0.2, 0.8)) / middles), rand(35, 60), rand(360, 440));
+  const trunks = randInt(2, 4);
+  for (let i = 0; i < trunks; i++) {
+    const cx = rand(280, 680), half = rand(5, 8), top = rand(260, 380);
+    t.trees.push({ cx, half, top, trunk: true });
+    for (let x = Math.floor(cx - half); x <= cx + half; x++) t.surface[x] = Math.min(t.surface[x], top + Math.abs(x - cx) * 0.6);
+  }
+}
+
+/* Level the ground under a cryptid so it stands on flat footing. */
+function flattenPad(t, cx) {
+  let sum = 0, n = 0;
+  for (let x = cx - 18; x <= cx + 18; x++) { sum += t.base[clamp(x, 0, WORLD_W - 1)]; n++; }
+  const y = Math.min(sum / n, t.waterY ? t.waterY - 30 : 600);
+  for (let x = cx - 26; x <= cx + 26; x++) {
+    if (x < 0 || x >= WORLD_W) continue;
+    const k = clamp((26 - Math.abs(x - cx)) / 8, 0, 1);   // blend the pad's edges into the land
+    t.surface[x] = lerp(t.surface[x], y, k);
+    t.base[x] = lerp(t.base[x], y, k);
+  }
+}
+
+/* Ground height under x (y grows downward). */
+function groundAt(t, x) {
+  return t.surface[clamp(Math.round(x), 0, WORLD_W - 1)];
+}
+
+/* Carve a round crater: everything inside the circle is removed. */
+function carveCrater(t, cx, cy, r) {
+  for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+    if (x < 0 || x >= WORLD_W) continue;
+    const dy = Math.sqrt(Math.max(0, r * r - (x - cx) ** 2));
+    const top = cy - dy, bottom = cy + dy;
+    if (bottom > t.surface[x] && top < WORLD_H) {
+      // Only cut where the circle overlaps solid ground from the top down.
+      if (top <= t.surface[x] + 1) {
+        t.surface[x] = Math.min(WORLD_H, Math.max(t.surface[x], bottom));
+        if (bottom > t.base[x]) t.base[x] = bottom;
+      }
+    }
+  }
+}
+
+/* ============================================================
+   Stage art: a painted backdrop (sky and far scenery) and the
+   ground itself, each drawn into an offscreen canvas that is
+   only redrawn when something changes.
+   ============================================================ */
+const PALETTES = {
+  mountain: { sky: ["#8FB3D9", "#DCE8F2"], far: "#AFC4DA", far2: "#C9D8E6", body: ["#6E7686", "#3B414E"], top: "#F4F8FB" },
+  forest: { sky: ["#2F4A63", "#E7A36B"], far: "#2C4A45", far2: "#3D5E55", body: ["#6B4A2E", "#3A2716"], top: "#5E8E3E", tree: ["#2F6B3E", "#1F4A2B"] },
+  hills: { sky: ["#5FA8E8", "#CFE8F7"], far: "#8CC48A", far2: "#A9D6A0", body: ["#6E4E2E", "#3E2A18"], top: "#5DAA45" },
+  marsh: { sky: ["#5E6B5A", "#C9CDB5"], far: "#58654F", far2: "#7A8670", body: ["#4E4632", "#2B2618"], top: "#6E7A3E", tree: ["#5A4E40", "#3B3229"] },
+};
+
+function paintBackdrop(bctx, t) {
+  const p = PALETTES[t.stage];
+  const g = bctx.createLinearGradient(0, 0, 0, WORLD_H);
+  g.addColorStop(0, p.sky[0]); g.addColorStop(1, p.sky[1]);
+  bctx.fillStyle = g; bctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // a soft sun or moon
+  const sx = t.stage === "forest" ? 760 : 150, sy = t.stage === "forest" ? 330 : 90;
+  const sun = bctx.createRadialGradient(sx, sy, 4, sx, sy, 70);
+  sun.addColorStop(0, t.stage === "marsh" ? "rgba(255,250,220,0.8)" : "rgba(255,248,214,0.95)");
+  sun.addColorStop(0.35, "rgba(255,240,200,0.35)"); sun.addColorStop(1, "rgba(255,240,200,0)");
+  bctx.fillStyle = sun; bctx.fillRect(sx - 80, sy - 80, 160, 160);
+
+  // seeded randomness so the same match keeps the same backdrop
+  let s = t.seed;
+  const r = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+
+  // clouds
+  if (t.stage !== "forest") {
+    bctx.fillStyle = t.stage === "marsh" ? "rgba(230,232,220,0.35)" : "rgba(255,255,255,0.7)";
+    for (let i = 0; i < 5; i++) {
+      const cx = r() * WORLD_W, cy = 40 + r() * 120;
+      for (let j = 0; j < 4; j++) { bctx.beginPath(); bctx.ellipse(cx + j * 22 - 33, cy + (j % 2) * 6, 26, 11, 0, 0, Math.PI * 2); bctx.fill(); }
+    }
+  }
+
+  // two layers of far scenery
+  for (const [color, baseY, amp, kind] of [[p.far2, 330, 70, 0], [p.far, 380, 55, 1]]) {
+    bctx.fillStyle = color;
+    bctx.beginPath(); bctx.moveTo(0, WORLD_H);
+    if (t.stage === "mountain") {
+      let x = 0;
+      while (x <= WORLD_W + 60) { bctx.lineTo(x, baseY - r() * amp * 1.6); x += 40 + r() * 50; bctx.lineTo(x, baseY + 20 - r() * 30); x += 30 + r() * 40; }
+    } else if (t.stage === "forest") {
+      for (let x = -10; x <= WORLD_W + 20; x += 14 + r() * 10) { const h = 40 + r() * amp; bctx.lineTo(x, baseY); bctx.lineTo(x + 8, baseY - h); bctx.lineTo(x + 16, baseY); }
+    } else if (t.stage === "hills") {
+      for (let x = 0; x <= WORLD_W; x += 8) bctx.lineTo(x, baseY - Math.sin(x / (120 + kind * 60) + t.seed) * amp * 0.6 - amp * 0.4);
+    } else {
+      for (let x = 0; x <= WORLD_W; x += 8) bctx.lineTo(x, baseY + 40 - Math.sin(x / 90 + t.seed) * 8);
+      // distant dead trees
+      for (let i = 0; i < 9; i++) {
+        const tx = r() * WORLD_W, th = 60 + r() * 80;
+        bctx.fillRect(tx, baseY + 40 - th, 3, th);
+        bctx.fillRect(tx - 8, baseY + 40 - th * 0.7, 10, 2); bctx.fillRect(tx + 2, baseY + 40 - th * 0.5, 9, 2);
+      }
+    }
+    bctx.lineTo(WORLD_W, WORLD_H); bctx.closePath(); bctx.fill();
+  }
+  if (t.stage === "mountain") {  // snowy caps on the far peaks
+    bctx.fillStyle = "rgba(255,255,255,0.35)"; bctx.fillRect(0, 0, WORLD_W, 0);
+  }
+}
+
+function paintGround(gctx, t) {
+  const p = PALETTES[t.stage];
+  gctx.clearRect(0, 0, WORLD_W, WORLD_H);
+  const body = gctx.createLinearGradient(0, 260, 0, WORLD_H);
+  body.addColorStop(0, p.body[0]); body.addColorStop(1, p.body[1]);
+  const treeFill = p.tree ? gctx.createLinearGradient(0, 120, 0, WORLD_H) : null;
+  if (treeFill) { treeFill.addColorStop(0, p.tree[0]); treeFill.addColorStop(1, p.tree[1]); }
+
+  for (let x = 0; x < WORLD_W; x++) {
+    const s = t.surface[x], b = t.base[x];
+    if (b - s > 1 && treeFill) {
+      // a tree or trunk occupies this column above the real ground
+      gctx.fillStyle = treeFill; gctx.fillRect(x, s, 1, b - s);
+      if (t.stage === "forest") {
+        // tier shading: lighter bands every 22px give the pine its layers
+        gctx.fillStyle = "rgba(255,255,255,0.08)";
+        for (let y = b - 22; y > s; y -= 22) gctx.fillRect(x, Math.max(s, y - 8), 1, Math.min(8, y - s));
+      }
+    }
+    const groundTop = Math.max(s, b);
+    gctx.fillStyle = body; gctx.fillRect(x, groundTop, 1, WORLD_H - groundTop);
+    // the top layer: snow, grass or moss
+    const band = t.stage === "mountain" ? 5 + Math.max(0, (380 - s) * 0.09) : t.stage === "hills" ? 16 : 5;
+    if (b - s <= 1) {
+      gctx.fillStyle = p.top; gctx.fillRect(x, s, 1, band);
+      if (t.stage === "hills") { gctx.fillStyle = "#4A8E36"; gctx.fillRect(x, s + band, 1, 6); }
+    }
+  }
+  // tree trunks peeking out under pines
+  if (t.stage === "forest") {
+    for (const tree of t.trees) {
+      const x = Math.round(tree.cx), b = t.base[x];
+      if (t.surface[x] < b - 4) { gctx.fillStyle = "#4A3220"; gctx.fillRect(x - 4, b - 14, 8, 14); }
+    }
+  }
+  // speckles for texture, only on solid ground
+  gctx.save(); gctx.globalCompositeOperation = "source-atop";
+  let s = t.seed + 7;
+  const r = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  gctx.fillStyle = "rgba(0,0,0,0.12)";
+  for (let i = 0; i < 900; i++) gctx.fillRect(r() * WORLD_W, 200 + r() * 340, 2, 2);
+  gctx.fillStyle = "rgba(255,255,255,0.06)";
+  for (let i = 0; i < 500; i++) gctx.fillRect(r() * WORLD_W, 200 + r() * 340, 2, 1);
+  gctx.restore();
+}
+
+/* Water and reeds for the marsh, drawn in front of the ground. */
+function drawWater(ctx, t, time) {
+  if (!t.waterY) return;
+  const g = ctx.createLinearGradient(0, t.waterY, 0, WORLD_H);
+  g.addColorStop(0, "rgba(74,96,70,0.88)"); g.addColorStop(1, "rgba(36,48,34,0.96)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(0, WORLD_H);
+  for (let x = 0; x <= WORLD_W; x += 12) ctx.lineTo(x, t.waterY + Math.sin(x / 30 + time * 1.5) * 1.5);
+  ctx.lineTo(WORLD_W, WORLD_H); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(210,220,190,0.35)"; ctx.lineWidth = 1;
+  for (let x = 20; x < WORLD_W; x += 70) { ctx.beginPath(); ctx.moveTo(x + Math.sin(time + x) * 4, t.waterY + 8); ctx.lineTo(x + 18 + Math.sin(time + x) * 4, t.waterY + 8); ctx.stroke(); }
+  // reeds where islands meet the water
+  ctx.strokeStyle = "#3E4A24"; ctx.lineWidth = 2;
+  for (let x = 4; x < WORLD_W; x += 9) {
+    const s = t.surface[x];
+    if (Math.abs(s - t.waterY) < 14) { ctx.beginPath(); ctx.moveTo(x, t.waterY + 2); ctx.lineTo(x + Math.sin(time * 1.3 + x) * 2, t.waterY - 16 - (x % 5) * 2); ctx.stroke(); }
+  }
+}
+
+/* ============================================================
+   Weather visuals for a throw under rain, snow, fog or gusts.
+   ============================================================ */
+function makeWeatherParticles(kind) {
+  const n = kind === "rain" ? 160 : kind === "snow" ? 120 : 0;
+  return Array.from({ length: n }, () => ({ x: rand(0, WORLD_W), y: rand(0, WORLD_H), s: rand(0.6, 1.4) }));
+}
+
+function drawWeather(ctx, kind, parts, dt, fogX, time) {
+  if (kind === "rain") {
+    ctx.strokeStyle = "rgba(190,210,235,0.55)"; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (const p of parts) {
+      p.y += 520 * p.s * dt; p.x -= 60 * dt;
+      if (p.y > WORLD_H) { p.y = -10; p.x = rand(0, WORLD_W + 60); }
+      ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 3, p.y + 12 * p.s);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "rgba(20,30,45,0.15)"; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  } else if (kind === "snow") {
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (const p of parts) {
+      p.y += 60 * p.s * dt; p.x += Math.sin(time * 2 + p.s * 10) * 20 * dt;
+      if (p.y > WORLD_H) { p.y = -6; p.x = rand(0, WORLD_W); }
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.6 * p.s + 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(230,240,255,0.12)"; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  } else if (kind === "fog") {
+    // A thick bank of fog over the hidden cryptid's half of the field.
+    const left = fogX < WORLD_W / 2;
+    const x0 = left ? 0 : WORLD_W / 2 - 40, x1 = left ? WORLD_W / 2 + 40 : WORLD_W;
+    const g = ctx.createLinearGradient(left ? x1 : x0, 0, left ? x1 - 90 : x0 + 90, 0);
+    g.addColorStop(0, "rgba(215,220,225,0)"); g.addColorStop(1, "rgba(215,220,225,0.97)");
+    ctx.fillStyle = g; ctx.fillRect(x0, 0, x1 - x0, WORLD_H);
+    ctx.fillStyle = "rgba(235,238,240,0.5)";
+    for (let i = 0; i < 10; i++) {
+      const cx = lerp(x0, x1, (i + 0.5) / 10) + Math.sin(time * 0.6 + i) * 12;
+      ctx.beginPath(); ctx.ellipse(cx, 300 + Math.sin(i * 1.7) * 120, 70, 40, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (kind === "gusts") {
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (let i = 0; i < 7; i++) {
+      const y = 70 + i * 60, x = ((time * 260 + i * 170) % (WORLD_W + 200)) - 100;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 40, y - 10, x + 80, y); ctx.stroke();
+    }
+  }
+}
+
+/* ============================================================
+   Game state
+   ============================================================ */
+const PLAYER_COLORS = ["#FFC93C", "#7FD4FF"];
+const AI_SKILL = {
+  easy: { angle: 8, velocity: 15, shrink: 0.8 },
+  normal: { angle: 4.5, velocity: 9, shrink: 0.62 },
+  hard: { angle: 2.2, velocity: 4.5, shrink: 0.42 },
+};
+
+const game = {
+  phase: "menu",          // menu | aim | weather | move | ai | flying | ko | over
+  mode: null,             // "1p" | "2p"
+  difficulty: "normal",
+  picks: [null, null],
+  stage: null,
+  target: 3,
+  scores: [0, 0],
+  players: [],
+  turn: 0,
+  startPlayer: 0,
+  terrain: null,
+  wind: 0,
+  turnWeather: null,      // weather affecting the current throw
+  gust: { base: 0, amp: 0, phase: 0 },
+  weatherParts: [],
+  projectiles: [],
+  particles: [],
+  flightTime: 0,
+  koIndex: -1,
+  moveX: 0,
+  time: 0,
+  lastResult: "",
+};
+
+/* ------------------------------------------------------------
+   Element references
+   ------------------------------------------------------------ */
+const $ = (id) => document.getElementById(id);
+const canvas = $("game-canvas");
+const ctx = canvas.getContext("2d");
+const backdrop = document.createElement("canvas");
+const groundLayer = document.createElement("canvas");
+backdrop.width = groundLayer.width = WORLD_W;
+backdrop.height = groundLayer.height = WORLD_H;
+const bctx = backdrop.getContext("2d");
+const gctx = groundLayer.getContext("2d");
+const ui = {
+  menu: $("menu-overlay"), panel: $("control-panel"), turnLabel: $("turn-label"), aimControls: $("aim-controls"),
+  angle: $("angle-input"), velocity: $("velocity-input"), angleError: $("angle-error"), velocityError: $("velocity-error"),
+  throwBtn: $("throw-button"), specialBtn: $("special-button"), weatherPicker: $("weather-picker"), movePicker: $("move-picker"),
+  moveRange: $("move-range"), banner: $("banner"), live: $("live-region"), quit: $("quit-button"), sound: document.querySelectorAll(".sound-toggle"),
+};
+
+/* ============================================================
+   Screen fitting: keep the 960 x 540 world at 16:9, as large
+   as the space allows, sharp on high-density screens.
+   ============================================================ */
+let viewScale = 1;
+function fitCanvas() {
+  const wrap = $("stage-wrap");
+  const w = wrap.clientWidth - 16, h = wrap.clientHeight - 16;
+  viewScale = Math.max(0.1, Math.min(w / WORLD_W, h / WORLD_H));
+  const cssW = Math.floor(WORLD_W * viewScale), cssH = Math.floor(WORLD_H * viewScale);
+  const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  canvas.style.width = cssW + "px";
+  canvas.style.height = cssH + "px";
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+}
+window.addEventListener("resize", fitCanvas);
+new ResizeObserver(fitCanvas).observe($("stage-wrap"));
+
+/* ============================================================
+   Messages: the big banner and screen-reader announcements
+   ============================================================ */
+let bannerTimer = 0;
+function showBanner(big, small = "", ms = 1600) {
+  ui.banner.innerHTML = "";
+  ui.banner.append(document.createTextNode(big));
+  if (small) { const s = document.createElement("small"); s.textContent = small; ui.banner.append(s); }
+  ui.banner.classList.add("show");
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => ui.banner.classList.remove("show"), ms);
+  announce(small ? `${big} ${small}` : big);
+}
+function announce(text) { ui.live.textContent = text; }
+
+/* ============================================================
+   Match flow
+   ============================================================ */
+function startMatch() {
+  game.scores = [0, 0];
+  game.startPlayer = 0;
+  game.players = game.picks.map((id, i) => ({
+    index: i,
+    id,
+    ai: game.mode === "1p" && i === 1,
+    x: 0, y: 0,
+    angle: 45, velocity: 50,
+    special: null, specialUsed: false,
+    awardTurn: randInt(1, 3),      // the turn on which this player finds their special
+    turnsTaken: 0,
+    shield: false, aimLine: false, multiArmed: false,
+    incomingWeather: null,         // weather the opponent set for this player's next throw
+    ko: null,                      // knock-out animation state
+    pose: "idle", poseT: 0,
+    aiError: null,
+  }));
+  ui.menu.hidden = true;
+  $("match-over").hidden = true;
+  newPoint();
+}
+
+/* A fresh layout, new wind, and the next player to start. */
+function newPoint() {
+  // Random layouts can occasionally make a hit impossible (a wall of
+  // tall trees, say). Try a few layouts and keep the first one where
+  // both cryptids can reach each other.
+  for (let attempt = 0; attempt < 12; attempt++) {
+    game.terrain = makeTerrain(game.stage);
+    game.wind = attempt < 8 ? randInt(-10, 10) : 0;
+    placePlayers();
+    if (game.players.every(canHitOpponent)) break;
+  }
+  game.players.forEach((p) => { p.ko = null; p.pose = "idle"; p.aiError = null; });
+  game.projectiles = [];
+  game.particles = [];
+  paintBackdrop(bctx, game.terrain);
+  paintGround(gctx, game.terrain);
+  game.turn = game.startPlayer;
+  game.startPlayer = 1 - game.startPlayer;
+  beginTurn();
+}
+
+function placePlayers() {
+  game.players.forEach((p, i) => {
+    p.x = game.terrain.spots[i];
+    p.y = groundAt(game.terrain, p.x);
+  });
+}
+
+/* Is there any angle and velocity that hits the other cryptid? A coarse search is enough. */
+function canHitOpponent(p) {
+  const foe = game.players[1 - p.index];
+  for (let a = 6; a <= 87; a += 3) {
+    for (let v = 12; v <= 100; v += 2) {
+      const r = simulate(p, a, v, null);
+      if (r.kind === "cryptid" && r.player === foe) return true;
+    }
+  }
+  return false;
+}
+
+const facingOf = (p) => (p.x < game.players[1 - p.index].x ? 1 : -1);
+const nameOf = (p) => shortName(CRYPTID_BY_ID[p.id]);
+const labelOf = (p) => (game.mode === "1p" ? (p.ai ? "Computer" : "You") : `Player ${p.index + 1}`);
+
+function beginTurn() {
+  const p = game.players[game.turn];
+  p.pose = "idle";
+  game.projectiles = [];
+
+  // Weather the opponent sent applies to this throw only.
+  game.turnWeather = p.incomingWeather;
+  p.incomingWeather = null;
+  game.weatherParts = makeWeatherParticles(game.turnWeather);
+  if (game.turnWeather === "gusts") game.gust = { base: randInt(-14, 14), amp: rand(6, 12), phase: rand(0, 6) };
+  if (game.turnWeather) {
+    const words = { rain: "Rain slows this throw", snow: "Snow drags on this throw", fog: "Fog hides the target", gusts: "Wild gusts this throw" };
+    showBanner(game.turnWeather, words[game.turnWeather], 1500);
+  }
+
+  // Find a special on the chosen turn.
+  if (!p.special && !p.specialUsed && p.turnsTaken + 1 >= p.awardTurn) {
+    p.special = pick(SPECIALS);
+    sound.power();
+    setTimeout(() => showBanner("Special found!", `${nameOf(p)} got ${SPECIAL_NAMES[p.special]}`, 1800), game.turnWeather ? 1500 : 0);
+  }
+
+  if (p.ai) {
+    game.phase = "ai";
+    showPanel(false);
+    ui.turnLabel.textContent = `${nameOf(p)} is thinking…`;
+    ui.panel.hidden = false;
+    ui.aimControls.hidden = true;
+    setTimeout(aiTakeTurn, game.turnWeather || p.special ? 1700 : 900);
+  } else {
+    game.phase = "aim";
+    showPanel(true);
+  }
+}
+
+/* Show the angle and velocity controls for the current human player. */
+function showPanel(forHuman) {
+  const p = game.players[game.turn];
+  ui.panel.hidden = false;
+  ui.aimControls.hidden = !forHuman;
+  ui.weatherPicker.hidden = true;
+  ui.movePicker.hidden = true;
+  ui.turnLabel.style.color = PLAYER_COLORS[p.index];
+  ui.turnLabel.textContent = `${labelOf(p)} · ${nameOf(p)} — ${forHuman ? "your throw" : "thinking"}`;
+  if (!forHuman) return;
+  ui.angle.value = p.angle;
+  ui.velocity.value = p.velocity;
+  clearErrors();
+  ui.throwBtn.disabled = false;
+  if (p.special && !p.specialUsed) {
+    ui.specialBtn.hidden = false;
+    ui.specialBtn.textContent = `Use ${SPECIAL_NAMES[p.special]}`;
+    ui.specialBtn.title = SPECIAL_HELP[p.special];
+  } else {
+    ui.specialBtn.hidden = true;
+  }
+  if (p.multiArmed) ui.throwBtn.textContent = "Throw ×5!";
+  else ui.throwBtn.textContent = "Throw!";
+  // Only jump to the field on devices with a keyboard, so phones don't pop up a keypad.
+  if (window.matchMedia("(pointer: fine)").matches) ui.angle.focus({ preventScroll: true });
+}
+
+/* ------------------------------------------------------------
+   Input validation for angle and velocity
+   ------------------------------------------------------------ */
+function clearErrors() {
+  for (const [input, err] of [[ui.angle, ui.angleError], [ui.velocity, ui.velocityError]]) {
+    input.removeAttribute("aria-invalid"); err.textContent = "";
+  }
+}
+
+function readNumber(input, errorEl, label, min, max) {
+  const raw = input.value.trim();
+  let msg = "";
+  const n = Number(raw);
+  if (raw === "") msg = `Enter a ${label.toLowerCase()}.`;
+  else if (!Number.isFinite(n)) msg = `${label} must be a number.`;
+  else if (n < min || n > max) msg = `${label} must be between ${min} and ${max}.`;
+  if (msg) { input.setAttribute("aria-invalid", "true"); errorEl.textContent = msg; return null; }
+  input.removeAttribute("aria-invalid"); errorEl.textContent = "";
+  return Math.round(n * 10) / 10;
+}
+
+ui.panel.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (game.phase !== "aim") return;
+  const angle = readNumber(ui.angle, ui.angleError, "Angle", 0, 90);
+  const velocity = readNumber(ui.velocity, ui.velocityError, "Velocity", 1, 100);
+  if (angle === null || velocity === null) {
+    (angle === null ? ui.angle : ui.velocity).focus();
+    return;
+  }
+  throwShot(angle, velocity);
+});
+for (const input of [ui.angle, ui.velocity]) input.addEventListener("input", () => { input.removeAttribute("aria-invalid"); });
+
+/* ============================================================
+   Specials
+   ============================================================ */
+ui.specialBtn.addEventListener("click", () => {
+  const p = game.players[game.turn];
+  if (game.phase !== "aim" || !p.special || p.specialUsed) return;
+  useSpecial(p, p.special);
+});
+
+function useSpecial(p, kind) {
+  if (kind === "weather") {
+    game.phase = "weather";
+    ui.aimControls.hidden = true;
+    ui.weatherPicker.hidden = false;
+    ui.weatherPicker.querySelector("button").focus();
+    return;
+  }
+  if (kind === "move") {
+    game.phase = "move";
+    ui.aimControls.hidden = true;
+    ui.movePicker.hidden = false;
+    const [lo, hi] = moveRangeFor(p);
+    ui.moveRange.min = lo; ui.moveRange.max = hi; ui.moveRange.value = Math.round(p.x);
+    game.moveX = p.x;
+    canvas.classList.add("picking");
+    ui.moveRange.focus();
+    return;
+  }
+  finishSpecial(p);
+  if (kind === "multi") { p.multiArmed = true; showBanner("Multi-shot ready", "Your next throw splits in five"); }
+  if (kind === "shield") { p.shield = true; sound.shield(); showBanner("Shield up", `${nameOf(p)} will shrug off the next hit`); }
+  if (kind === "aim") { p.aimLine = true; showBanner("Aim line", "See the start of your throw's path"); }
+  if (!p.ai) showPanel(true);
+}
+
+function finishSpecial(p) {
+  p.specialUsed = true;
+  sound.power();
+}
+
+ui.weatherPicker.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-weather]");
+  if (!btn || game.phase !== "weather") return;
+  applyWeather(game.players[game.turn], btn.dataset.weather);
+  game.phase = "aim";
+  showPanel(true);
+});
+$("weather-cancel").addEventListener("click", () => { game.phase = "aim"; showPanel(true); });
+
+function applyWeather(p, kind) {
+  const foe = game.players[1 - p.index];
+  foe.incomingWeather = kind;
+  finishSpecial(p);
+  const names = { rain: "Rain", snow: "Snow", fog: "Fog", gusts: "Gusts" };
+  showBanner(names[kind] + " incoming", `It hits ${nameOf(foe)}'s next throw`);
+}
+
+/* Where a player may move to: their own half, on solid ground, not in water. */
+function moveRangeFor(p) {
+  return p.index === 0 ? [40, WORLD_W / 2 - 70] : [WORLD_W / 2 + 70, WORLD_W - 40];
+}
+function canStandAt(x) {
+  const t = game.terrain, xi = Math.round(x);
+  if (t.base[xi] - t.surface[xi] > 2) return false;                 // on top of a tree or trunk
+  if (t.waterY && t.surface[xi] > t.waterY - 6) return false;      // in the water
+  return t.surface[xi] < WORLD_H - 12;
+}
+
+ui.moveRange.addEventListener("input", () => { game.moveX = Number(ui.moveRange.value); });
+canvas.addEventListener("pointerdown", (e) => {
+  if (game.phase !== "move") return;
+  const r = canvas.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * WORLD_W;
+  const [lo, hi] = moveRangeFor(game.players[game.turn]);
+  game.moveX = clamp(x, lo, hi);
+  ui.moveRange.value = Math.round(game.moveX);
+});
+$("move-confirm").addEventListener("click", () => {
+  if (game.phase !== "move") return;
+  const p = game.players[game.turn];
+  if (!canStandAt(game.moveX)) { showBanner("Can't stand there", "Pick solid ground on your side", 1400); return; }
+  movePlayer(p, game.moveX);
+  canvas.classList.remove("picking");
+  game.phase = "aim";
+  showPanel(true);
+});
+$("move-cancel").addEventListener("click", () => { canvas.classList.remove("picking"); game.phase = "aim"; showPanel(true); });
+
+function movePlayer(p, x) {
+  p.x = Math.round(x);
+  flattenPad(game.terrain, p.x);
+  paintGround(gctx, game.terrain);
+  p.y = groundAt(game.terrain, p.x);
+  finishSpecial(p);
+  showBanner("On the move", `${nameOf(p)} found a new spot`);
+}
+
+/* ============================================================
+   Physics: one function moves a throw a single step. It is
+   shared by real throws, the aim line and the computer's aim.
+   ============================================================ */
+function windAt(time, weather) {
+  if (weather === "gusts") return game.gust.base + Math.sin(time * 2.3 + game.gust.phase) * game.gust.amp;
+  return game.wind;
+}
+
+function stepBody(b, dt, weather, time) {
+  b.vx += windAt(time, weather) * WIND_ACCEL * dt;
+  b.vy += GRAVITY * dt;
+  if (weather === "rain" || weather === "snow") {
+    const f = Math.exp(-DRAG[weather] * dt);
+    b.vx *= f; b.vy *= f;
+  }
+  b.x += b.vx * dt;
+  b.y += b.vy * dt;
+}
+
+/* Where a throw starts: the thrower's raised hand. */
+function launchFrom(p, angle, velocity) {
+  const dir = facingOf(p);
+  const a = (angle * Math.PI) / 180;
+  const speed = velocity * SPEED_PER_POINT;
+  return { x: p.x + dir * 12, y: p.y - 52, vx: Math.cos(a) * speed * dir, vy: -Math.sin(a) * speed };
+}
+
+/* What a body has hit at its current position, if anything. */
+function collide(b, thrower, time) {
+  const t = game.terrain;
+  if (b.x < -60 || b.x > WORLD_W + 60 || b.y > WORLD_H + 20) return { kind: "out" };
+  for (const p of game.players) {
+    if (p === thrower && time < 0.3) continue;      // don't hit yourself on release
+    if (p.ko) continue;
+    if (Math.abs(b.x - p.x) < CRYPTID_HALF_W && b.y > p.y - CRYPTID_H && b.y < p.y + 2) return { kind: "cryptid", player: p };
+  }
+  if (b.x >= 0 && b.x < WORLD_W) {
+    if (t.waterY && b.y >= t.waterY && groundAt(t, b.x) > t.waterY) return { kind: "water" };
+    if (b.y >= groundAt(t, b.x)) return { kind: "ground" };
+  }
+  return null;
+}
+
+/* Simulate a whole throw without drawing it (aim line, computer). */
+function simulate(p, angle, velocity, weather, maxTime = MAX_FLIGHT, record = false) {
+  const b = launchFrom(p, angle, velocity);
+  const path = record ? [] : null;
+  for (let time = 0; time < maxTime; time += FIXED_STEP) {
+    stepBody(b, FIXED_STEP, weather, time);
+    if (record) path.push([b.x, b.y]);
+    const hit = collide(b, p, time);
+    if (hit) return { ...hit, x: b.x, y: b.y, path };
+  }
+  return { kind: "timeout", x: b.x, y: b.y, path };
+}
+
+/* ============================================================
+   Throwing and resolving a throw
+   ============================================================ */
+function throwShot(angle, velocity) {
+  const p = game.players[game.turn];
+  p.angle = angle; p.velocity = velocity;
+  p.turnsTaken++;
+  p.pose = "throw"; p.poseT = 0;
+  ui.aimControls.hidden = true;
+  ui.specialBtn.hidden = true;
+  ui.turnLabel.textContent = `${nameOf(p)} throws ${CRYPTID_BY_ID[p.id].throws}…`;
+  const b = launchFrom(p, angle, velocity);
+  game.projectiles = [{ ...b, rot: 0, spin: rand(6, 12) * facingOf(p), type: CRYPTID_BY_ID[p.id].projectile, split: p.multiArmed }];
+  p.multiArmed = false;
+  p.aimLine = false;
+  game.flightTime = 0;
+  game.phase = "flying";
+  game.koIndex = -1;
+  game.lastResult = "";
+  sound.throwSfx();
+}
+
+/* Advance every projectile in flight by one physics step. */
+function updateFlight(dt) {
+  const thrower = game.players[game.turn];
+  game.flightTime += dt;
+  for (const pr of game.projectiles) {
+    if (pr.done) continue;
+    stepBody(pr, dt, game.turnWeather, game.flightTime);
+    pr.rot += pr.spin * dt;
+    const hit = collide(pr, thrower, game.flightTime);
+    // Multi-shot: split into five shortly after release.
+    if (pr.split && !hit && game.flightTime > 0.2) splitShot(pr);
+    if (hit) resolveHit(pr, hit, thrower);
+    else if (game.flightTime > MAX_FLIGHT) { pr.done = true; game.lastResult = "lost in the sky"; }
+  }
+  if (game.projectiles.every((pr) => pr.done) && game.phase === "flying") endThrow();
+}
+
+/* Fan a multi-shot out into five pieces, with a little sparkle. */
+function splitShot(pr) {
+  pr.split = false;
+  for (const [off, speed] of [[-0.26, 0.93], [-0.13, 1.04], [0.13, 0.96], [0.26, 1.07]]) {
+    const c = Math.cos(off) * speed, s = Math.sin(off) * speed;
+    game.projectiles.push({ ...pr, vx: pr.vx * c - pr.vy * s, vy: pr.vx * s + pr.vy * c, rot: pr.rot + off, spin: pr.spin * speed, split: false });
+  }
+  burst(pr.x, pr.y, ["#D7C2FF", "#FFFFFF"], 10, 90);
+}
+
+function resolveHit(pr, hit, thrower) {
+  pr.done = true;
+  const info = PROJECTILES[pr.type];
+  if (hit.kind === "out") { game.lastResult = game.lastResult || "off the field"; return; }
+  if (hit.kind === "water") {
+    splash(pr.x, game.terrain.waterY);
+    game.lastResult = game.lastResult || "into the water";
+    return;
+  }
+  if (hit.kind === "cryptid") {
+    if (hit.player.shield) { popShield(hit.player, pr.x, pr.y, info); return; }
+    explode(pr.x, pr.y, info, false);
+    knockOut(hit.player);
+    return;
+  }
+  // Hit the ground: carve a crater; a blast close enough still counts.
+  explode(pr.x, pr.y, info, true);
+  for (const p of game.players) {
+    if (p.ko) continue;
+    const d = Math.hypot(p.x - pr.x, p.y - CRYPTID_H / 2 - pr.y);
+    if (d < info.blast + 12) {
+      if (p.shield) { popShield(p, pr.x, pr.y, info); continue; }
+      knockOut(p);
+      return;
+    }
+  }
+  if (!game.lastResult) {
+    const foe = game.players[1 - thrower.index];
+    const dir = facingOf(thrower);
+    const short = (pr.x - foe.x) * dir < 0;
+    game.lastResult = short ? "short" : "long";
+  }
+}
+
+function popShield(p, x, y, info) {
+  p.shield = false;
+  sound.shield();
+  burst(x, y, ["#9FE7FF", "#FFFFFF", "#5BC8F5"], 26, 160);
+  game.lastResult = "blocked";
+  showBanner("Blocked!", `${nameOf(p)}'s shield took the hit`, 1300);
+}
+
+function explode(x, y, info, crater) {
+  if (crater) {
+    carveCrater(game.terrain, x, y, info.blast);
+    paintGround(gctx, game.terrain);
+  }
+  burst(x, y, info.debris, 30, 220);
+  burst(x, y, ["#FFE08A", "#FF9A3C", "#FFFFFF"], 14, 140);
+  sound.boom();
+}
+
+function splash(x, y) {
+  sound.splash();
+  for (let i = 0; i < 26; i++) game.particles.push({ x, y, vx: rand(-60, 60), vy: rand(-260, -80), life: rand(0.5, 1), max: 1, color: pick(["#A9C4B0", "#E1EEE4", "#6E8F78"]), size: rand(2, 4) });
+}
+
+function burst(x, y, colors, n, speed) {
+  if (reducedMotion.matches) n = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(0.3, 1) * speed;
+    game.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: rand(0.4, 0.9), max: 0.9, color: pick(colors), size: rand(2, 5) });
+  }
+}
+
+/* A cryptid is hit: it goes flying and the other side scores. */
+function knockOut(p) {
+  if (game.koIndex >= 0) return;
+  game.koIndex = p.index;
+  const dir = p.x < WORLD_W / 2 ? -1 : 1;
+  p.ko = { vx: dir * rand(90, 150), vy: -260, rot: 0, t: 0 };
+  sound.ko();
+}
+
+function endThrow() {
+  const thrower = game.players[game.turn];
+  thrower.pose = "idle";
+  if (game.koIndex >= 0) {
+    game.phase = "ko";
+    const loser = game.players[game.koIndex];
+    const scorer = game.players[1 - game.koIndex];
+    game.scores[scorer.index]++;
+    const self = loser === thrower ? " (own goal!)" : "";
+    showBanner("K.O.!", `${nameOf(scorer)} scores${self} · ${game.scores[0]} – ${game.scores[1]}`, 2300);
+    setTimeout(() => {
+      if (game.scores[scorer.index] >= game.target) endMatch(scorer);
+      else newPoint();
+    }, 2600);
+    return;
+  }
+  const words = { short: "Short!", long: "Long!", "into the water": "Splash!", "off the field": "Off the field!", blocked: "", "lost in the sky": "Gone!" };
+  const word = words[game.lastResult];
+  if (word) showBanner(word, "", 900);
+  updateAiMemory(thrower);
+  game.phase = "between";
+  setTimeout(() => {
+    game.turn = 1 - game.turn;
+    beginTurn();
+  }, 1000);
+}
+
+function endMatch(winner) {
+  game.phase = "over";
+  ui.panel.hidden = true;
+  winner.pose = "win";
+  setTimeout(() => {
+    ui.menu.hidden = false;
+    for (const s of document.querySelectorAll(".menu-step")) s.hidden = true;
+    $("match-over").hidden = false;
+    $("winner-heading").textContent = `${nameOf(winner)} wins!`;
+    $("final-score").textContent = `${nameOf(game.players[0])} ${game.scores[0]} – ${game.scores[1]} ${nameOf(game.players[1])}`;
+    $("rematch-button").focus();
+  }, 1600);
+}
+
+/* ============================================================
+   Computer opponent: tries every angle and speed in its head,
+   finds throws that would land, then adds human-like error that
+   shrinks with each miss.
+   ============================================================ */
+function aiTakeTurn() {
+  if (game.phase !== "ai") return;
+  const p = game.players[game.turn];
+  if (p.special && !p.specialUsed) {
+    if (p.special === "move") {
+      const [lo, hi] = moveRangeFor(p);
+      let x = p.x;
+      for (let i = 0; i < 30; i++) { const tryX = rand(lo, hi); if (canStandAt(tryX)) { x = tryX; break; } }
+      movePlayer(p, x);
+    } else if (p.special === "weather") {
+      applyWeather(p, pick(["rain", "snow", "fog", "gusts"]));
+    } else {
+      useSpecial(p, p.special);
+    }
+    setTimeout(() => aiShoot(p), 1300);
+  } else {
+    aiShoot(p);
+  }
+}
+
+function aiShoot(p) {
+  if (game.phase !== "ai") return;
+  const skill = AI_SKILL[game.difficulty];
+  if (!p.aiError) p.aiError = { angle: skill.angle, velocity: skill.velocity };
+  const foe = game.players[1 - p.index];
+  // In fog the computer is guessing where you are.
+  const fogged = game.turnWeather === "fog";
+  const aimWeather = game.turnWeather === "gusts" ? null : game.turnWeather;
+  const realX = foe.x;
+  if (fogged) foe.x += gauss() * 45;
+  let best = null;
+  for (let a = 20; a <= 80; a += 2) {
+    for (let v = 15; v <= 100; v += 1.5) {
+      const r = simulate(p, a, v, aimWeather);
+      const score = r.kind === "cryptid" && r.player === foe ? Math.abs(a - 50) * 0.1 : 1000 + Math.abs(r.x - foe.x);
+      if (!best || score < best.score) best = { a, v, score };
+    }
+  }
+  foe.x = realX;
+  const angle = clamp(Math.round(best.a + gauss() * p.aiError.angle), 5, 88);
+  const velocity = clamp(Math.round(best.v + gauss() * p.aiError.velocity), 5, 100);
+  game.phase = "aim";
+  ui.turnLabel.textContent = `${nameOf(p)}: angle ${angle}, velocity ${velocity}`;
+  throwShot(angle, velocity);
+}
+
+function updateAiMemory(p) {
+  if (!p.ai || !p.aiError) return;
+  const shrink = AI_SKILL[game.difficulty].shrink;
+  p.aiError.angle *= shrink;
+  p.aiError.velocity *= shrink;
+}
+
+/* ============================================================
+   Main loop: physics in fixed steps, then draw.
+   ============================================================ */
+let lastFrame = performance.now();
+let accumulator = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  game.time += dt;
+  if (game.phase === "flying") {
+    accumulator += dt;
+    while (accumulator >= FIXED_STEP && game.phase === "flying") { updateFlight(FIXED_STEP); accumulator -= FIXED_STEP; }
+  } else accumulator = 0;
+  updateActors(dt);
+  draw(dt);
+  requestAnimationFrame(frame);
+}
+
+function updateActors(dt) {
+  for (const p of game.players) {
+    p.poseT += dt;
+    if (p.pose === "throw" && p.poseT > 0.6) p.pose = "idle";
+    if (p.ko) {
+      p.ko.t += dt;
+      p.ko.vy += GRAVITY * dt;
+      p.x += p.ko.vx * dt; p.y += p.ko.vy * dt;
+      p.ko.rot += 7 * dt * Math.sign(p.ko.vx);
+    } else if (game.terrain) {
+      // fall if the ground under a cryptid was blown away
+      const g = groundAt(game.terrain, p.x);
+      if (p.y < g) p.y = Math.min(g, p.y + 240 * dt);
+      else p.y = g;
+    }
+  }
+  for (const s of game.particles) {
+    s.life -= dt; s.vy += 500 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+  }
+  game.particles = game.particles.filter((s) => s.life > 0);
+}
+
+/* ============================================================
+   Drawing
+   ============================================================ */
+function draw(dt) {
+  const k = canvas.width / WORLD_W;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  if (!game.terrain) { ctx.fillStyle = "#07070A"; ctx.fillRect(0, 0, WORLD_W, WORLD_H); return; }
+  ctx.drawImage(backdrop, 0, 0);
+  ctx.drawImage(groundLayer, 0, 0);
+
+  const active = game.players[game.turn];
+  // the move ghost
+  if (game.phase === "move") {
+    const ok = canStandAt(game.moveX);
+    drawCryptid(ctx, active.id, game.moveX, groundAt(game.terrain, game.moveX), facingOf(active), "idle", game.time, { alpha: ok ? 0.55 : 0.25, noShadow: true });
+    ctx.fillStyle = ok ? "#FFC93C" : "#FF6B5E";
+    ctx.beginPath(); ctx.moveTo(game.moveX - 7, groundAt(game.terrain, game.moveX) - 66); ctx.lineTo(game.moveX + 7, groundAt(game.terrain, game.moveX) - 66); ctx.lineTo(game.moveX, groundAt(game.terrain, game.moveX) - 56); ctx.fill();
+  }
+
+  for (const p of game.players) {
+    const pose = p.ko ? "idle" : p.pose;
+    drawCryptid(ctx, p.id, p.x, p.y, facingOf(p), pose, p.poseT + p.index, { rot: p.ko ? p.ko.rot : 0, noShadow: !!p.ko });
+    if (p.ko && !reducedMotion.matches) drawStars(p.x, p.y - 56, game.time);
+    if (p.shield) drawShield(p);
+  }
+
+  // aim line for the current human player
+  if (game.phase === "aim" && active.aimLine) drawAimLine(active);
+
+  for (const pr of game.projectiles) {
+    if (pr.done) continue;
+    if (pr.y < -8) drawOffscreenMarker(pr.x);
+    else drawProjectile(ctx, pr.type, pr.x, pr.y, pr.rot);
+  }
+  drawWater(ctx, game.terrain, game.time);
+  for (const s of game.particles) {
+    ctx.globalAlpha = clamp(s.life / s.max, 0, 1);
+    ctx.fillStyle = s.color; ctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+  }
+  ctx.globalAlpha = 1;
+
+  if (game.turnWeather && ["aim", "ai", "flying", "move", "weather"].includes(game.phase)) {
+    const foe = game.players[1 - game.turn];
+    drawWeather(ctx, game.turnWeather, game.weatherParts, reducedMotion.matches ? 0 : dt, foe.x, game.time);
+  }
+
+  // marker over whoever's turn it is
+  if (["aim", "ai", "move", "weather"].includes(game.phase)) {
+    const bob = reducedMotion.matches ? 0 : Math.sin(game.time * 5) * 3;
+    ctx.fillStyle = PLAYER_COLORS[active.index]; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(active.x - 8, active.y - 76 + bob); ctx.lineTo(active.x + 8, active.y - 76 + bob); ctx.lineTo(active.x, active.y - 64 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  drawHud();
+}
+
+function drawStars(x, y, t) {
+  for (let i = 0; i < 3; i++) {
+    const a = t * 6 + (i * Math.PI * 2) / 3;
+    const sx = x + Math.cos(a) * 14, sy = y + Math.sin(a) * 5;
+    ctx.fillStyle = "#FFE45C";
+    ctx.beginPath();
+    for (let j = 0; j < 10; j++) { const r = j % 2 ? 2 : 5; const b = (j / 10) * Math.PI * 2; ctx.lineTo(sx + Math.cos(b) * r, sy + Math.sin(b) * r); }
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawShield(p) {
+  const pulse = reducedMotion.matches ? 0 : Math.sin(game.time * 4) * 2;
+  ctx.save();
+  ctx.strokeStyle = "rgba(127,212,255,0.9)"; ctx.lineWidth = 2.5;
+  ctx.fillStyle = "rgba(127,212,255,0.14)";
+  ctx.beginPath(); ctx.ellipse(p.x, p.y - 26, 30 + pulse, 36 + pulse, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawAimLine(p) {
+  const angle = Number(ui.angle.value), velocity = Number(ui.velocity.value);
+  if (!Number.isFinite(angle) || !Number.isFinite(velocity) || angle < 0 || angle > 90 || velocity < 1 || velocity > 100) return;
+  const r = simulate(p, angle, velocity, game.turnWeather === "gusts" ? null : game.turnWeather, 1.1, true);
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  r.path.forEach(([x, y], i) => { if (i % 6 === 0) { ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill(); } });
+}
+
+function drawOffscreenMarker(x) {
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath(); ctx.moveTo(x - 6, 14); ctx.lineTo(x + 6, 14); ctx.lineTo(x, 4); ctx.closePath(); ctx.fill();
+}
+
+/* Scores, wind and the target score across the top. */
+function drawHud() {
+  ctx.save();
+  ctx.font = "800 15px system-ui, sans-serif";
+  ctx.textBaseline = "top";
+  for (const p of game.players) {
+    const left = p.index === 0;
+    const x = left ? 16 : WORLD_W - 16;
+    ctx.textAlign = left ? "left" : "right";
+    const title = `${labelOf(p)} · ${nameOf(p)}`.toUpperCase();
+    const boxW = Math.max(ctx.measureText(title).width, game.target * 16 + 110) + 20;
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillRect(left ? 8 : WORLD_W - 8 - boxW, 8, boxW, 48);
+    ctx.fillStyle = PLAYER_COLORS[p.index];
+    ctx.fillText(title, x, 14);
+    // score pips
+    for (let i = 0; i < game.target; i++) {
+      const px = left ? x + 6 + i * 16 : x - 6 - i * 16;
+      ctx.beginPath(); ctx.arc(px, 42, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = i < game.scores[p.index] ? PLAYER_COLORS[p.index] : "rgba(255,255,255,0.18)";
+      ctx.fill();
+    }
+    if (p.special && !p.specialUsed) {
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.fillStyle = "#D7C2FF";
+      ctx.fillText(`★ ${SPECIAL_NAMES[p.special]}`, left ? x + game.target * 16 + 8 : x - game.target * 16 - 8, 37);
+      ctx.font = "800 15px system-ui, sans-serif";
+    }
+  }
+  // wind
+  const gusty = game.turnWeather === "gusts";
+  const w = gusty ? windAt(game.flightTime || game.time, "gusts") : game.wind;
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(WORLD_W / 2 - 90, 8, 180, 62);
+  ctx.fillStyle = "#F2EFE8";
+  ctx.font = "800 12px system-ui, sans-serif";
+  ctx.fillText(gusty ? "WIND · GUSTY!" : `WIND ${Math.abs(game.wind)}${game.wind ? (game.wind > 0 ? " →" : " ←") : ""}`, WORLD_W / 2, 13);
+  const len = clamp(w, -15, 15) * 5;
+  ctx.strokeStyle = gusty ? "#FF9A3C" : "#F2EFE8"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(WORLD_W / 2, 37); ctx.lineTo(WORLD_W / 2 + len, 37); ctx.stroke();
+  if (Math.abs(len) > 2) {
+    const s = Math.sign(len);
+    ctx.beginPath(); ctx.moveTo(WORLD_W / 2 + len, 37); ctx.lineTo(WORLD_W / 2 + len - s * 7, 32); ctx.moveTo(WORLD_W / 2 + len, 37); ctx.lineTo(WORLD_W / 2 + len - s * 7, 42); ctx.stroke();
+  }
+  ctx.font = "700 11px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillText(`FIRST TO ${game.target}`, WORLD_W / 2, 53);
+  ctx.restore();
+  canvas.setAttribute("aria-label", `${STAGES.find((s) => s.id === game.stage).name}. Score ${nameOf(game.players[0])} ${game.scores[0]}, ${nameOf(game.players[1])} ${game.scores[1]}. Wind ${game.wind}.`);
+}
+
+/* ============================================================
+   Menus
+   ============================================================ */
+const menu = { pickingFor: 0 };
+function showStep(id) {
+  for (const s of document.querySelectorAll(".menu-step")) s.hidden = s.id !== id;
+  $("match-over").hidden = true;
+  const step = $(id);
+  const first = step.querySelector('[aria-pressed="true"]') || step.querySelector("button");
+  if (first) first.focus({ preventScroll: true });
+}
+
+function pressOnly(container, btn) {
+  for (const b of container.querySelectorAll("[aria-pressed]")) b.setAttribute("aria-pressed", String(b === btn));
+}
+
+// Step 1: mode and difficulty
+document.querySelectorAll("[data-mode]").forEach((btn) => btn.addEventListener("click", () => {
+  game.mode = btn.dataset.mode;
+  pressOnly(btn.parentElement, btn);
+  $("difficulty-row").hidden = game.mode !== "1p";
+  $("mode-error").textContent = "";
+}));
+document.querySelectorAll("[data-difficulty]").forEach((btn) => btn.addEventListener("click", () => {
+  game.difficulty = btn.dataset.difficulty;
+  pressOnly(btn.parentElement, btn);
+}));
+$("mode-next").addEventListener("click", () => {
+  if (!game.mode) { $("mode-error").textContent = "Pick 1 player or 2 players to continue."; return; }
+  menu.pickingFor = 0;
+  game.picks = [null, null];
+  buildCryptidGrid();
+  showStep("step-cryptid");
+});
+
+// Step 2: cryptids (one pick each in 2-player mode)
+function buildCryptidGrid() {
+  const grid = $("cryptid-grid");
+  grid.innerHTML = "";
+  const taken = menu.pickingFor === 1 ? game.picks[0] : null;
+  $("cryptid-heading").textContent = game.mode === "1p" ? "Pick your cryptid" : `Player ${menu.pickingFor + 1}, pick your cryptid`;
+  for (const c of CRYPTIDS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "choice-card" + (c.id === taken ? " taken" : "");
+    btn.setAttribute("aria-pressed", String(game.picks[menu.pickingFor] === c.id));
+    btn.dataset.cryptid = c.id;
+    const cv = document.createElement("canvas");
+    cv.setAttribute("aria-hidden", "true");
+    drawPortrait(cv, c.id);
+    const name = document.createElement("span"); name.className = "card-name"; name.textContent = c.name;
+    const sub = document.createElement("span"); sub.className = "card-sub"; sub.textContent = c.id === taken ? "Player 1's pick" : `Throws ${c.throws}`;
+    btn.append(cv, name, sub);
+    btn.addEventListener("click", () => {
+      if (c.id === taken) { $("cryptid-error").textContent = `Player 1 already picked ${c.name}. Choose another.`; return; }
+      game.picks[menu.pickingFor] = c.id;
+      pressOnly(grid, btn);
+      $("cryptid-error").textContent = "";
+    });
+    grid.append(btn);
+  }
+}
+$("cryptid-next").addEventListener("click", () => {
+  if (!game.picks[menu.pickingFor]) { $("cryptid-error").textContent = "Pick a cryptid to continue."; return; }
+  if (game.mode === "2p" && menu.pickingFor === 0) {
+    menu.pickingFor = 1;
+    buildCryptidGrid();
+    showStep("step-cryptid");
+    return;
+  }
+  if (game.mode === "1p") game.picks[1] = pick(CRYPTIDS.filter((c) => c.id !== game.picks[0])).id;
+  buildStageGrid();
+  showStep("step-stage");
+});
+$("cryptid-back").addEventListener("click", () => {
+  if (menu.pickingFor === 1) { menu.pickingFor = 0; buildCryptidGrid(); showStep("step-cryptid"); }
+  else showStep("step-mode");
+});
+
+// Step 3: stage, with a live preview of each one
+function buildStageGrid() {
+  const grid = $("stage-grid");
+  grid.innerHTML = "";
+  for (const s of STAGES) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "choice-card";
+    btn.setAttribute("aria-pressed", String(game.stage === s.id));
+    const cv = document.createElement("canvas");
+    cv.setAttribute("aria-hidden", "true");
+    cv.width = 240; cv.height = 135;
+    const t = makeTerrain(s.id);
+    const b = document.createElement("canvas"); b.width = WORLD_W; b.height = WORLD_H;
+    const g = document.createElement("canvas"); g.width = WORLD_W; g.height = WORLD_H;
+    paintBackdrop(b.getContext("2d"), t); paintGround(g.getContext("2d"), t);
+    const c2 = cv.getContext("2d");
+    c2.drawImage(b, 0, 0, 240, 135); c2.drawImage(g, 0, 0, 240, 135);
+    if (t.waterY) { c2.save(); c2.scale(0.25, 0.25); drawWater(c2, t, 0); c2.restore(); }
+    const name = document.createElement("span"); name.className = "card-name"; name.textContent = s.name;
+    const sub = document.createElement("span"); sub.className = "card-sub"; sub.textContent = s.sub;
+    btn.append(cv, name, sub);
+    btn.addEventListener("click", () => { game.stage = s.id; pressOnly(grid, btn); $("stage-error").textContent = ""; });
+    grid.append(btn);
+  }
+}
+$("stage-next").addEventListener("click", () => {
+  if (!game.stage) { $("stage-error").textContent = "Pick a stage to continue."; return; }
+  showStep("step-points");
+});
+$("stage-back").addEventListener("click", () => {
+  if (game.mode === "2p") menu.pickingFor = 1; else menu.pickingFor = 0;
+  buildCryptidGrid();
+  showStep("step-cryptid");
+});
+
+// Step 4: points to win
+function setPoints(n) {
+  game.target = clamp(n, 1, 10);
+  $("points-value").textContent = game.target;
+  $("points-minus").disabled = game.target <= 1;
+  $("points-plus").disabled = game.target >= 10;
+}
+$("points-minus").addEventListener("click", () => setPoints(game.target - 1));
+$("points-plus").addEventListener("click", () => setPoints(game.target + 1));
+$("points-back").addEventListener("click", () => showStep("step-stage"));
+$("start-button").addEventListener("click", startMatch);
+
+// After a match
+$("rematch-button").addEventListener("click", startMatch);
+$("new-match-button").addEventListener("click", backToMenu);
+
+function backToMenu() {
+  game.phase = "menu";
+  game.terrain = null;
+  ui.panel.hidden = true;
+  canvas.classList.remove("picking");
+  ui.menu.hidden = false;
+  showStep("step-mode");
+}
+
+// The in-game Menu button asks once before quitting.
+let quitArmed = 0;
+ui.quit.addEventListener("click", () => {
+  if (!quitArmed) {
+    ui.quit.textContent = "Quit match?";
+    quitArmed = setTimeout(() => { quitArmed = 0; ui.quit.textContent = "Menu"; }, 3000);
+    return;
+  }
+  clearTimeout(quitArmed); quitArmed = 0; ui.quit.textContent = "Menu";
+  backToMenu();
+});
+
+for (const btn of ui.sound) btn.addEventListener("click", () => {
+  sound.on = !sound.on;
+  if (sound.on) sound.ensure();
+  for (const b of ui.sound) {
+    b.setAttribute("aria-pressed", String(sound.on));
+    b.textContent = sound.on ? "Sound on" : "Sound off";
+  }
+});
+
+/* ------------------------------------------------------------
+   Start up
+   ------------------------------------------------------------ */
+setPoints(3);
+fitCanvas();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

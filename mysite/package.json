@@ -9,7 +9,8 @@
     "lint": "next lint",
     "build:scene": "node scripts/build-study-scene.mjs",
     "hash-password": "node scripts/hash-password.mjs",
-    "seed:content": "node scripts/seed-site-content.mjs"
+    "seed:content": "node scripts/seed-site-content.mjs",
+    "build:games": "node scripts/build-games.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",
