@@ -84,8 +84,8 @@ button, input { font: inherit; }
 .menu-step[hidden] { display: none; }
 .menu-step h2 { margin: 0; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
 .menu-sub { margin: 0; color: #B9B4AA; text-align: center; font-size: 15px; max-width: 560px; }
-.choice-grid { display: grid; gap: 12px; width: 100%; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.choice-grid.wide { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.choice-grid { display: grid; gap: 12px; width: 100%; justify-content: center; grid-template-columns: repeat(auto-fit, minmax(150px, 200px)); }
+.choice-grid.wide { grid-template-columns: repeat(auto-fit, minmax(210px, 240px)); }
 .choice-card {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 12px; cursor: pointer; text-align: center;
   border: 3px solid #2B2F39; background: #12141A; color: #F2EFE8;
@@ -290,9 +290,9 @@ button, input { font: inherit; }
    ------------------------------------------------------------ */
 const WORLD_W = 960;
 const WORLD_H = 540;
-const GRAVITY = 380;          // px per second squared
-const SPEED_PER_POINT = 6.2;  // velocity 100 = 620 px/s
-const WIND_ACCEL = 9;         // px/s² of sideways push per point of wind
+const GRAVITY = 300;          // px per second squared (tuned so throws play like the classic)
+const SPEED_PER_POINT = 6.8;  // velocity 100 = 680 px/s: about 70 crosses the field at 45°, more arcs off the top
+const WIND_ACCEL = 6;         // px/s² of sideways push per point of wind (wind 10 ≈ a fifth of gravity)
 const DRAG = { rain: 0.15, snow: 0.3 };   // drag in bad weather: rain shortens a throw ~10–20%, snow ~20–30%
 const FIXED_STEP = 1 / 120;   // physics step (seconds)
 const MAX_FLIGHT = 14;        // a throw that flies longer than this is a miss
@@ -754,7 +754,7 @@ function makeTerrain(stageId) {
     surface: new Float32Array(WORLD_W),
     base: new Float32Array(WORLD_W),
     waterY: null,
-    spots: [randInt(70, 200), randInt(WORLD_W - 200, WORLD_W - 70)],  // where the two cryptids start
+    spots: [0, 0],      // where the two cryptids stand, set by the generator
     trees: [],
     seed: Math.random() * 1000,
   };
@@ -764,6 +764,41 @@ function makeTerrain(stageId) {
   else genMarsh(t);
   for (const x of t.spots) flattenPad(t, x);
   return t;
+}
+
+/* ------------------------------------------------------------
+   Skyline: like the classic city of buildings, every stage is
+   built from side-by-side columns of different heights. The
+   overall shape is one of: rising, falling, a peak in the middle
+   (most common) or a valley. Each cryptid stands on the 2nd or
+   3rd column from its edge, so taller columns usually stand
+   between them. Tops are y values (smaller = higher).
+   ------------------------------------------------------------ */
+function skyline(minW, maxW, lowTop, highTop, playerLow, playerHigh) {
+  const segs = [];
+  let x = 0;
+  while (x < WORLD_W) {
+    let w = randInt(minW, maxW);
+    if (WORLD_W - x - w < minW) w = WORLD_W - x;      // no sliver at the right edge
+    segs.push({ x0: x, x1: x + w, cx: x + w / 2, half: w / 2 });
+    x += w;
+  }
+  const shape = pick(["up", "down", "peak", "peak", "peak", "valley"]);
+  for (const s of segs) {
+    const f = s.cx / WORLD_W;
+    const k = shape === "up" ? f : shape === "down" ? 1 - f : shape === "peak" ? 1 - Math.abs(f - 0.5) * 2 : Math.abs(f - 0.5) * 2;
+    s.top = lerp(lowTop, highTop, clamp(k * 0.75 + rand(0, 0.4), 0, 1));
+  }
+  const left = randInt(1, 2), right = segs.length - 1 - randInt(1, 2);
+  for (const i of [left, right]) { segs[i].player = true; segs[i].top = rand(playerHigh, playerLow); }
+  // Always at least one tall structure in between, well above both cryptids.
+  const between = segs.slice(left + 1, right);
+  const need = Math.min(segs[left].top, segs[right].top) - 90;
+  if (between.length && Math.min(...between.map((s) => s.top)) > need) {
+    const mid = between[randInt(Math.floor(between.length * 0.25), Math.ceil(between.length * 0.75) - 1)] || between[0];
+    mid.top = Math.max(highTop, need - rand(0, 110));
+  }
+  return { segs, players: [segs[left], segs[right]] };
 }
 
 /* Smoothly join random heights placed every `gap` pixels. */
@@ -778,62 +813,84 @@ function controlCurve(points, gap) {
   return out;
 }
 
-/* Snowy Mountain: jagged peaks, usually tallest between the players. */
+/* Which column is under x. */
+function segAt(segs, x) {
+  for (const s of segs) if (x < s.x1) return s;
+  return segs[segs.length - 1];
+}
+
+/* Keep slopes no steeper than maxStep px per column, by wearing down the higher side. */
+function limitSlope(arr, maxStep) {
+  for (let x = 1; x < WORLD_W; x++) arr[x] = Math.max(arr[x], arr[x - 1] - maxStep);
+  for (let x = WORLD_W - 2; x >= 0; x--) arr[x] = Math.max(arr[x], arr[x + 1] - maxStep);
+}
+
+/* Snowy Mountain: crags and spires, some pointed, some flat-topped. */
 function genMountain(t) {
-  const gap = 48;
-  const pts = [];
-  for (let i = 0; i <= Math.ceil(WORLD_W / gap) + 1; i++) {
-    const mid = 1 - Math.abs((i * gap) / WORLD_W - 0.5) * 2;        // 0 at edges, 1 in the middle
-    pts.push(lerp(rand(380, 450), rand(150, 330), mid * rand(0.6, 1)));
-  }
-  const curve = controlCurve(pts, gap);
+  const { segs, players } = skyline(44, 82, 430, 110, 420, 300);
+  const y = new Float32Array(WORLD_W);
+  for (const s of segs) s.pointed = !s.player && Math.random() < 0.55;
   let jag = 0;
   for (let x = 0; x < WORLD_W; x++) {
-    if (x % 6 === 0) jag = rand(-5, 5);
-    t.surface[x] = clamp(curve[x] + jag, 120, 480);
-    t.base[x] = t.surface[x];
+    const s = segAt(segs, x);
+    if (x % 5 === 0) jag = s.player ? 0 : rand(-4, 4);
+    const d = Math.abs(x - s.cx) / s.half;
+    y[x] = s.top + (s.pointed ? Math.pow(d, 1.4) * 55 : 0) + jag;
   }
+  limitSlope(y, 9);
+  for (let x = 0; x < WORLD_W; x++) { t.surface[x] = clamp(y[x], 90, 500); t.base[x] = t.surface[x]; }
+  t.spots = players.map((s) => Math.round(s.cx));
 }
 
-/* Pine Forest: low rolling ground with tall pines of different heights. */
+/* Pine Forest: tall pines packed between two rocky knolls. */
 function genForest(t) {
-  const pts = [];
-  for (let i = 0; i <= 12; i++) pts.push(rand(420, 465));
-  const ground = controlCurve(pts, 90);
+  const { segs, players } = skyline(40, 66, 400, 100, 440, 340);
+  const groundPts = [];
+  for (let i = 0; i <= 12; i++) groundPts.push(rand(445, 472));
+  const ground = controlCurve(groundPts, 90);
   for (let x = 0; x < WORLD_W; x++) { t.base[x] = ground[x]; t.surface[x] = ground[x]; }
-  let x = t.spots[0] + rand(70, 95);
-  while (x < t.spots[1] - 70) {
-    const half = rand(20, 32);
-    // Pines near a player stay short enough to throw over; the tallest grow mid-field.
-    const nearest = Math.min(x - t.spots[0], t.spots[1] - x);
-    const room = clamp((nearest - 60) / 220, 0, 1);
-    const height = rand(60, 110) + room * rand(40, 170);
-    t.trees.push({ cx: x, half, top: ground[Math.floor(x)] - height });
-    x += half * 2 + rand(-6, 18);
-  }
-  for (const tree of t.trees) {
-    for (let cx = Math.floor(tree.cx - tree.half); cx <= tree.cx + tree.half; cx++) {
-      if (cx < 0 || cx >= WORLD_W) continue;
-      const y = tree.top + (Math.abs(cx - tree.cx) / tree.half) * (t.base[cx] - tree.top);
-      t.surface[cx] = Math.min(t.surface[cx], y);
+  for (const s of segs) {
+    if (s.player) {
+      // a knoll with sloped sides for the cryptid to stand on
+      for (let x = Math.floor(s.x0 - 14); x <= s.x1 + 14; x++) {
+        if (x < 0 || x >= WORLD_W) continue;
+        const edge = x < s.x0 ? s.x0 - x : x > s.x1 ? x - s.x1 : 0;
+        const y = lerp(s.top, ground[x], clamp(edge / 14, 0, 1));
+        t.surface[x] = Math.min(t.surface[x], y); t.base[x] = t.surface[x];
+      }
+    } else if (Math.random() < 0.88) {
+      t.trees.push({ cx: s.cx, half: s.half + 6, top: s.top });
     }
   }
-}
-
-/* Rolling Hills: a sum of waves, with a bigger hump somewhere in the middle. */
-function genHills(t) {
-  const waves = [0, 1, 2].map(() => ({ amp: rand(18, 45), len: rand(140, 320), ph: rand(0, Math.PI * 2) }));
-  const humpX = rand(WORLD_W * 0.35, WORLD_W * 0.65), humpH = rand(70, 190), humpW = rand(110, 190);
-  for (let x = 0; x < WORLD_W; x++) {
-    let y = 420;
-    for (const w of waves) y -= w.amp * Math.sin((x / w.len) * Math.PI * 2 + w.ph);
-    y -= humpH * Math.exp(-((x - humpX) ** 2) / (2 * humpW * humpW));
-    t.surface[x] = clamp(y, 180, 490);
-    t.base[x] = t.surface[x];
+  for (const tree of t.trees) {
+    for (let x = Math.floor(tree.cx - tree.half); x <= tree.cx + tree.half; x++) {
+      if (x < 0 || x >= WORLD_W) continue;
+      const y = tree.top + (Math.abs(x - tree.cx) / tree.half) * (t.base[x] - tree.top);
+      t.surface[x] = Math.min(t.surface[x], y);
+    }
   }
+  t.spots = players.map((s) => Math.round(s.cx));
 }
 
-/* Marsh: water with muddy islands; dead cypress trunks stick up in the middle. */
+/* Rolling Hills: tall, steep green hills, smoothly joined. */
+function genHills(t) {
+  const { segs, players } = skyline(55, 95, 440, 105, 430, 310);
+  const y = new Float32Array(WORLD_W);
+  for (let x = 0; x < WORLD_W; x++) {
+    const s = segAt(segs, x);
+    const i = segs.indexOf(s);
+    // ease between this column's top and its neighbour's, centre to centre
+    const other = x < s.cx ? segs[Math.max(0, i - 1)] : segs[Math.min(segs.length - 1, i + 1)];
+    const span = Math.abs(other.cx - s.cx) || 1;
+    const f = clamp(Math.abs(x - s.cx) / span, 0, 0.5);
+    const k = (1 - Math.cos(f * Math.PI)) / 2;
+    y[x] = lerp(s.top, other.top, k);
+  }
+  for (let x = 0; x < WORLD_W; x++) { t.surface[x] = clamp(y[x], 100, 500); t.base[x] = t.surface[x]; }
+  t.spots = players.map((s) => Math.round(s.cx));
+}
+
+/* Marsh: muddy islands in the water, with tall dead cypress trunks. */
 function genMarsh(t) {
   t.waterY = 468;
   for (let x = 0; x < WORLD_W; x++) { t.surface[x] = 505 + Math.sin(x / 37) * 4; t.base[x] = t.surface[x]; }
@@ -845,16 +902,23 @@ function genMarsh(t) {
       t.surface[x] = Math.min(t.surface[x], y); t.base[x] = t.surface[x];
     }
   };
-  mound(t.spots[0], rand(60, 80), rand(420, 445));
-  mound(t.spots[1], rand(60, 80), rand(420, 445));
-  const middles = randInt(2, 3);
-  for (let i = 0; i < middles; i++) mound(lerp(330, 630, (i + rand(0.2, 0.8)) / middles), rand(35, 60), rand(360, 440));
-  const trunks = randInt(2, 4);
-  for (let i = 0; i < trunks; i++) {
-    const cx = rand(280, 680), half = rand(5, 8), top = rand(260, 380);
-    t.trees.push({ cx, half, top, trunk: true });
-    for (let x = Math.floor(cx - half); x <= cx + half; x++) t.surface[x] = Math.min(t.surface[x], top + Math.abs(x - cx) * 0.6);
+  const { segs, players } = skyline(46, 80, 380, 120, 445, 405);
+  for (const s of segs) {
+    if (s.player) { mound(s.cx, s.half + 22, s.top); continue; }
+    const r = Math.random();
+    if (r < 0.6) {
+      // a tall trunk on a little mound
+      mound(s.cx, s.half, rand(448, 462));
+      const half = rand(6, 10);
+      t.trees.push({ cx: s.cx, half, top: s.top, trunk: true });
+      for (let x = Math.floor(s.cx - half); x <= s.cx + half; x++) {
+        if (x >= 0 && x < WORLD_W) t.surface[x] = Math.min(t.surface[x], s.top + Math.abs(x - s.cx) * 0.6);
+      }
+    } else if (r < 0.88) {
+      mound(s.cx, s.half + 8, Math.max(s.top, 330));
+    }                                                  // otherwise open water
   }
+  t.spots = players.map((s) => Math.round(s.cx));
 }
 
 /* Level the ground under a cryptid so it stands on flat footing. */
@@ -1391,6 +1455,16 @@ function canStandAt(x) {
   return t.surface[xi] < WORLD_H - 12;
 }
 
+/* A spot is fair if, standing there, both cryptids can still reach each other. */
+function isFairSpot(p, x) {
+  const keep = [p.x, p.y];
+  p.x = Math.round(x);
+  p.y = groundAt(game.terrain, p.x);
+  const fair = canHitOpponent(p) && canHitOpponent(game.players[1 - p.index]);
+  [p.x, p.y] = keep;
+  return fair;
+}
+
 ui.moveRange.addEventListener("input", () => { game.moveX = Number(ui.moveRange.value); });
 canvas.addEventListener("pointerdown", (e) => {
   if (game.phase !== "move") return;
@@ -1404,6 +1478,7 @@ $("move-confirm").addEventListener("click", () => {
   if (game.phase !== "move") return;
   const p = game.players[game.turn];
   if (!canStandAt(game.moveX)) { showBanner("Can't stand there", "Pick solid ground on your side", 1400); return; }
+  if (!isFairSpot(p, game.moveX)) { showBanner("Too sheltered", "Throws must be able to reach you there", 1600); return; }
   movePlayer(p, game.moveX);
   canvas.classList.remove("picking");
   game.phase = "aim";
@@ -1541,12 +1616,13 @@ function resolveHit(pr, hit, thrower) {
     knockOut(hit.player);
     return;
   }
-  // Hit the ground: carve a crater; a blast close enough still counts.
+  // Hit the ground: carve a crater. As in the classic, only a crater that
+  // lands practically under a cryptid's feet knocks it out.
   explode(pr.x, pr.y, info, true);
   for (const p of game.players) {
     if (p.ko) continue;
-    const d = Math.hypot(p.x - pr.x, p.y - CRYPTID_H / 2 - pr.y);
-    if (d < info.blast + 12) {
+    const d = Math.hypot(p.x - pr.x, p.y - 6 - pr.y);
+    if (d < info.blast * 0.6) {
       if (p.shield) { popShield(p, pr.x, pr.y, info); continue; }
       knockOut(p);
       return;
@@ -1653,7 +1729,7 @@ function aiTakeTurn() {
     if (p.special === "move") {
       const [lo, hi] = moveRangeFor(p);
       let x = p.x;
-      for (let i = 0; i < 30; i++) { const tryX = rand(lo, hi); if (canStandAt(tryX)) { x = tryX; break; } }
+      for (let i = 0; i < 30; i++) { const tryX = rand(lo, hi); if (canStandAt(tryX) && isFairSpot(p, tryX)) { x = tryX; break; } }
       movePlayer(p, x);
     } else if (p.special === "weather") {
       applyWeather(p, pick(["rain", "snow", "fog", "gusts"]));
@@ -1677,7 +1753,7 @@ function aiShoot(p) {
   const realX = foe.x;
   if (fogged) foe.x += gauss() * 45;
   let best = null;
-  for (let a = 20; a <= 80; a += 2) {
+  for (let a = 10; a <= 86; a += 2) {
     for (let v = 15; v <= 100; v += 1.5) {
       const r = simulate(p, a, v, aimWeather);
       const score = r.kind === "cryptid" && r.player === foe ? Math.abs(a - 50) * 0.1 : 1000 + Math.abs(r.x - foe.x);
@@ -1770,7 +1846,7 @@ function draw(dt) {
 
   for (const pr of game.projectiles) {
     if (pr.done) continue;
-    if (pr.y < -8) drawOffscreenMarker(pr.x);
+    if (pr.y < -8) drawOffscreenMarker(pr.x, pr.y);
     else drawProjectile(ctx, pr.type, pr.x, pr.y, pr.rot);
   }
   drawWater(ctx, game.terrain, game.time);
@@ -1822,9 +1898,13 @@ function drawAimLine(p) {
   r.path.forEach(([x, y], i) => { if (i % 6 === 0) { ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill(); } });
 }
 
-function drawOffscreenMarker(x) {
-  ctx.fillStyle = "#FFFFFF";
-  ctx.beginPath(); ctx.moveTo(x - 6, 14); ctx.lineTo(x + 6, 14); ctx.lineTo(x, 4); ctx.closePath(); ctx.fill();
+/* A throw above the top of the screen: an arrow at its x, with how high it is. */
+function drawOffscreenMarker(x, y) {
+  const cx = clamp(x, 14, WORLD_W - 14);
+  ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - 7, 16); ctx.lineTo(cx + 7, 16); ctx.lineTo(cx, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.font = "700 11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.lineWidth = 3; ctx.strokeText(String(Math.round(-y)), cx, 19); ctx.fillText(String(Math.round(-y)), cx, 19);
 }
 
 /* Scores, wind and the target score across the top. */
