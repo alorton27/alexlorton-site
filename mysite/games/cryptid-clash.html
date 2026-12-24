@@ -177,8 +177,9 @@ button, input { font: inherit; }
         <p class="menu-error" id="mode-error" role="alert"></p>
         <button type="button" class="arcade-btn" id="mode-next">Next</button>
         <ul class="how-to">
-          <li>Angle is 0–90°, measured up from the ground toward your opponent. Velocity is 1–100.</li>
-          <li>Wind changes every point. The arrow at the top shows which way it blows.</li>
+          <li>Angle is 0–90°, measured up from the ground toward your opponent. Velocity is 1–200; too much and it sails right out of the wilds.</li>
+          <li>Wind changes every point, and some points bring a gale. The arrow at the top shows which way it blows.</li>
+          <li>Throws blast holes in the land: a few in the same spot will tunnel through a hill or a tree.</li>
           <li>Each player finds one special during the match: move, weather, multi-shot, shield or aim line.</li>
         </ul>
       </section>
@@ -244,8 +245,8 @@ button, input { font: inherit; }
         <div class="field-error" id="angle-error" role="alert"></div>
       </div>
       <div class="field">
-        <label for="velocity-input">Velocity (1–100)</label>
-        <input id="velocity-input" type="number" inputmode="decimal" min="1" max="100" step="1" aria-describedby="velocity-error" autocomplete="off">
+        <label for="velocity-input">Velocity (1–200)</label>
+        <input id="velocity-input" type="number" inputmode="decimal" min="1" max="200" step="1" aria-describedby="velocity-error" autocomplete="off">
         <div class="field-error" id="velocity-error" role="alert"></div>
       </div>
       <div class="field">
@@ -292,8 +293,10 @@ const WORLD_W = 960;
 const WORLD_H = 540;
 const GRAVITY = 300;          // px per second squared (tuned so throws play like the classic)
 const SPEED_PER_POINT = 6.8;  // velocity 100 = 680 px/s: about 70 crosses the field at 45°, more arcs off the top
-const WIND_ACCEL = 6;         // px/s² of sideways push per point of wind (wind 10 ≈ a fifth of gravity)
+const WIND_ACCEL = 8;         // px/s² of sideways push per point of wind (a gale of 28 ≈ three quarters of gravity)
 const DRAG = { rain: 0.15, snow: 0.3 };   // drag in bad weather: rain shortens a throw ~10–20%, snow ~20–30%
+const MAX_VELOCITY = 200;     // the classic let you type any power; past ~140 most throws leave the field
+const HIGH_WIND = 16;         // wind at or above this is a gale
 const FIXED_STEP = 1 / 120;   // physics step (seconds)
 const MAX_FLIGHT = 14;        // a throw that flies longer than this is a miss
 const CRYPTID_HALF_W = 17;    // hitbox half-width
@@ -327,14 +330,14 @@ const shortName = (c) => c.short || c.name;
 
 /* Projectile sizes (drawn radius) and blast radius (crater size). */
 const PROJECTILES = {
-  log: { size: 9, blast: 20, debris: ["#8A5A32", "#5E3A1E", "#C9A170"] },
-  snowball: { size: 9, blast: 18, debris: ["#FFFFFF", "#DDE8F2", "#B9CCDD"] },
-  seaweed: { size: 8, blast: 17, debris: ["#3F7F3A", "#2E5E2A", "#6FA45C"] },
-  bulb: { size: 7, blast: 17, debris: ["#FFF3B0", "#FFD34D", "#FFFFFF"] },
-  cactus: { size: 8, blast: 17, debris: ["#4E8A3E", "#2F5E25", "#E7D9A8"] },
-  pinecone: { size: 8, blast: 19, debris: ["#FF9A2E", "#FF5A1F", "#6B3F1E"] },
-  antler: { size: 9, blast: 16, debris: ["#E9DCC2", "#BFA780", "#8E7650"] },
-  stormrock: { size: 8, blast: 19, debris: ["#9AA3B5", "#7FD4FF", "#E8F6FF"] },
+  log: { size: 9, blast: 37, debris: ["#8A5A32", "#5E3A1E", "#C9A170"] },
+  snowball: { size: 9, blast: 34, debris: ["#FFFFFF", "#DDE8F2", "#B9CCDD"] },
+  seaweed: { size: 8, blast: 31, debris: ["#3F7F3A", "#2E5E2A", "#6FA45C"] },
+  bulb: { size: 7, blast: 31, debris: ["#FFF3B0", "#FFD34D", "#FFFFFF"] },
+  cactus: { size: 8, blast: 31, debris: ["#4E8A3E", "#2F5E25", "#E7D9A8"] },
+  pinecone: { size: 8, blast: 35, debris: ["#FF9A2E", "#FF5A1F", "#6B3F1E"] },
+  antler: { size: 9, blast: 30, debris: ["#E9DCC2", "#BFA780", "#8E7650"] },
+  stormrock: { size: 8, blast: 35, debris: ["#9AA3B5", "#7FD4FF", "#E8F6FF"] },
 };
 
 /* ------------------------------------------------------------
@@ -747,6 +750,10 @@ function drawPortrait(canvas, id) {
    of the ground in column x. "base" is the true ground under
    trees and trunks, so a tree is the part between surface and
    base. Throws carve craters by pushing the surface down.
+
+   Once generated, the land becomes a solid/empty grid (t.solid,
+   one cell per pixel) so throws can blast real holes and tunnel
+   through hills and trees.
    ============================================================ */
 function makeTerrain(stageId) {
   const t = {
@@ -763,7 +770,26 @@ function makeTerrain(stageId) {
   else if (stageId === "hills") genHills(t);
   else genMarsh(t);
   for (const x of t.spots) flattenPad(t, x);
+  buildSolid(t);
   return t;
+}
+
+const BEDROCK = WORLD_H - 6;   // the bottom rows can never be blasted away
+
+/* Fill the solid grid from the height map: everything below the surface is land. */
+function buildSolid(t) {
+  t.solid = new Uint8Array(WORLD_W * WORLD_H);
+  for (let x = 0; x < WORLD_W; x++) {
+    for (let y = Math.max(0, Math.ceil(t.surface[x])); y < WORLD_H; y++) t.solid[y * WORLD_W + x] = 1;
+  }
+}
+
+/* Is there land at this point? Below the field counts as land; beside or above it doesn't. */
+function solidAt(t, x, y) {
+  const xi = Math.round(x), yi = Math.round(y);
+  if (xi < 0 || xi >= WORLD_W || yi < 0) return false;
+  if (yi >= WORLD_H) return true;
+  return t.solid[yi * WORLD_W + xi] === 1;
 }
 
 /* ------------------------------------------------------------
@@ -934,25 +960,44 @@ function flattenPad(t, cx) {
   }
 }
 
-/* Ground height under x (y grows downward). */
+/* The top of the land in column x (y grows downward). */
 function groundAt(t, x) {
-  return t.surface[clamp(Math.round(x), 0, WORLD_W - 1)];
+  const xi = clamp(Math.round(x), 0, WORLD_W - 1);
+  for (let y = 0; y < WORLD_H; y++) if (t.solid[y * WORLD_W + xi]) return y;
+  return WORLD_H;
 }
 
-/* Carve a round crater: everything inside the circle is removed. */
-function carveCrater(t, cx, cy, r) {
-  for (let x = Math.floor(cx - r); x <= cx + r; x++) {
-    if (x < 0 || x >= WORLD_W) continue;
-    const dy = Math.sqrt(Math.max(0, r * r - (x - cx) ** 2));
-    const top = cy - dy, bottom = cy + dy;
-    if (bottom > t.surface[x] && top < WORLD_H) {
-      // Only cut where the circle overlaps solid ground from the top down.
-      if (top <= t.surface[x] + 1) {
-        t.surface[x] = Math.min(WORLD_H, Math.max(t.surface[x], bottom));
-        if (bottom > t.base[x]) t.base[x] = bottom;
-      }
+/* The first land at or below (x, y) under a cryptid's feet (centre and both sides). */
+function groundBelow(t, x, y) {
+  let best = WORLD_H;
+  for (const dx of [-6, 0, 6]) {
+    const xi = clamp(Math.round(x + dx), 0, WORLD_W - 1);
+    for (let yy = Math.max(0, Math.floor(y)); yy < best; yy++) {
+      if (t.solid[yy * WORLD_W + xi]) { best = yy; break; }
     }
   }
+  return best;
+}
+
+/* Blast a round hole in the land. Returns nothing; the ground art is
+   updated separately (see eraseCrater) so the rest of it is kept. */
+function carveCrater(t, cx, cy, r) {
+  for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(BEDROCK - 1, cy + r); y++) {
+    const dx = Math.sqrt(Math.max(0, r * r - (y - cy) ** 2));
+    for (let x = Math.max(0, Math.floor(cx - dx)); x <= Math.min(WORLD_W - 1, cx + dx); x++) t.solid[y * WORLD_W + x] = 0;
+  }
+}
+
+/* Cut the same hole out of the painted ground, with a scorched rim. */
+function eraseCrater(gctx, cx, cy, r) {
+  gctx.save();
+  gctx.beginPath(); gctx.rect(0, 0, WORLD_W, BEDROCK); gctx.clip();
+  gctx.globalCompositeOperation = "source-atop";
+  gctx.strokeStyle = "rgba(22,14,8,0.55)"; gctx.lineWidth = 6;
+  gctx.beginPath(); gctx.arc(cx, cy, r + 2, 0, Math.PI * 2); gctx.stroke();
+  gctx.globalCompositeOperation = "destination-out";
+  gctx.beginPath(); gctx.arc(cx, cy, r, 0, Math.PI * 2); gctx.fill();
+  gctx.restore();
 }
 
 /* ============================================================
@@ -1254,11 +1299,12 @@ function newPoint() {
   // both cryptids can reach each other.
   for (let attempt = 0; attempt < 12; attempt++) {
     game.terrain = makeTerrain(game.stage);
-    game.wind = attempt < 8 ? randInt(-10, 10) : 0;
+    game.wind = attempt < 8 ? rollWind() : randInt(-6, 6);
     placePlayers();
     if (game.players.every(canHitOpponent)) break;
   }
   game.players.forEach((p) => { p.ko = null; p.pose = "idle"; p.aiError = null; });
+  game.windNotice = Math.abs(game.wind) >= HIGH_WIND;
   game.projectiles = [];
   game.particles = [];
   paintBackdrop(bctx, game.terrain);
@@ -1266,6 +1312,12 @@ function newPoint() {
   game.turn = game.startPlayer;
   game.startPlayer = 1 - game.startPlayer;
   beginTurn();
+}
+
+/* Wind for a new point: usually -12 to 12, but about one point in four is a gale. */
+function rollWind() {
+  if (Math.random() < 0.27) return (Math.random() < 0.5 ? -1 : 1) * randInt(HIGH_WIND, 28);
+  return randInt(-12, 12);
 }
 
 function placePlayers() {
@@ -1279,7 +1331,7 @@ function placePlayers() {
 function canHitOpponent(p) {
   const foe = game.players[1 - p.index];
   for (let a = 6; a <= 87; a += 3) {
-    for (let v = 12; v <= 100; v += 2) {
+    for (let v = 12; v <= 170; v += 2.5) {
       const r = simulate(p, a, v, null);
       if (r.kind === "cryptid" && r.player === foe) return true;
     }
@@ -1300,17 +1352,26 @@ function beginTurn() {
   game.turnWeather = p.incomingWeather;
   p.incomingWeather = null;
   game.weatherParts = makeWeatherParticles(game.turnWeather);
-  if (game.turnWeather === "gusts") game.gust = { base: randInt(-14, 14), amp: rand(6, 12), phase: rand(0, 6) };
+  if (game.turnWeather === "gusts") game.gust = { base: randInt(-20, 20), amp: rand(8, 14), phase: rand(0, 6) };
+  let lead = 0;
+  if (game.windNotice) {
+    game.windNotice = false;
+    showBanner("High wind!", `A gale of ${Math.abs(game.wind)} blowing ${game.wind > 0 ? "right" : "left"}`, 1500);
+    lead += 1500;
+  }
   if (game.turnWeather) {
     const words = { rain: "Rain slows this throw", snow: "Snow drags on this throw", fog: "Fog hides the target", gusts: "Wild gusts this throw" };
-    showBanner(game.turnWeather, words[game.turnWeather], 1500);
+    const kind = game.turnWeather;
+    setTimeout(() => showBanner(kind, words[kind], 1500), lead);
+    lead += 1500;
   }
 
   // Find a special on the chosen turn.
   if (!p.special && !p.specialUsed && p.turnsTaken + 1 >= p.awardTurn) {
     p.special = pick(SPECIALS);
     sound.power();
-    setTimeout(() => showBanner("Special found!", `${nameOf(p)} got ${SPECIAL_NAMES[p.special]}`, 1800), game.turnWeather ? 1500 : 0);
+    setTimeout(() => showBanner("Special found!", `${nameOf(p)} got ${SPECIAL_NAMES[p.special]}`, 1800), lead);
+    lead += 1800;
   }
 
   if (p.ai) {
@@ -1319,7 +1380,7 @@ function beginTurn() {
     ui.turnLabel.textContent = `${nameOf(p)} is thinking…`;
     ui.panel.hidden = false;
     ui.aimControls.hidden = true;
-    setTimeout(aiTakeTurn, game.turnWeather || p.special ? 1700 : 900);
+    setTimeout(aiTakeTurn, Math.max(900, lead + 200));
   } else {
     game.phase = "aim";
     showPanel(true);
@@ -1378,7 +1439,7 @@ ui.panel.addEventListener("submit", (e) => {
   e.preventDefault();
   if (game.phase !== "aim") return;
   const angle = readNumber(ui.angle, ui.angleError, "Angle", 0, 90);
-  const velocity = readNumber(ui.velocity, ui.velocityError, "Velocity", 1, 100);
+  const velocity = readNumber(ui.velocity, ui.velocityError, "Velocity", 1, MAX_VELOCITY);
   if (angle === null || velocity === null) {
     (angle === null ? ui.angle : ui.velocity).focus();
     return;
@@ -1449,10 +1510,11 @@ function moveRangeFor(p) {
   return p.index === 0 ? [40, WORLD_W / 2 - 70] : [WORLD_W / 2 + 70, WORLD_W - 40];
 }
 function canStandAt(x) {
-  const t = game.terrain, xi = Math.round(x);
-  if (t.base[xi] - t.surface[xi] > 2) return false;                 // on top of a tree or trunk
-  if (t.waterY && t.surface[xi] > t.waterY - 6) return false;      // in the water
-  return t.surface[xi] < WORLD_H - 12;
+  const t = game.terrain;
+  const y = groundAt(t, x);
+  if (t.waterY && y > t.waterY - 6) return false;                       // in the water
+  if (Math.abs(groundAt(t, x - 8) - groundAt(t, x + 8)) > 16) return false;  // a treetop, spire or cliff edge
+  return y < WORLD_H - 12;
 }
 
 /* A spot is fair if, standing there, both cryptids can still reach each other. */
@@ -1488,8 +1550,6 @@ $("move-cancel").addEventListener("click", () => { canvas.classList.remove("pick
 
 function movePlayer(p, x) {
   p.x = Math.round(x);
-  flattenPad(game.terrain, p.x);
-  paintGround(gctx, game.terrain);
   p.y = groundAt(game.terrain, p.x);
   finishSpecial(p);
   showBanner("On the move", `${nameOf(p)} found a new spot`);
@@ -1505,6 +1565,7 @@ function windAt(time, weather) {
 }
 
 function stepBody(b, dt, weather, time) {
+  b.px = b.x; b.py = b.y;
   b.vx += windAt(time, weather) * WIND_ACCEL * dt;
   b.vy += GRAVITY * dt;
   if (weather === "rain" || weather === "snow") {
@@ -1532,10 +1593,14 @@ function collide(b, thrower, time) {
     if (p.ko) continue;
     if (Math.abs(b.x - p.x) < CRYPTID_HALF_W && b.y > p.y - CRYPTID_H && b.y < p.y + 2) return { kind: "cryptid", player: p };
   }
-  if (b.x >= 0 && b.x < WORLD_W) {
-    if (t.waterY && b.y >= t.waterY && groundAt(t, b.x) > t.waterY) return { kind: "water" };
-    if (b.y >= groundAt(t, b.x)) return { kind: "ground" };
+  // Check the whole path of this step for land, a few pixels at a time.
+  const px = b.px ?? b.x, py = b.py ?? b.y;
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - px, b.y - py) / 3));
+  for (let i = 1; i <= n; i++) {
+    const x = lerp(px, b.x, i / n), y = lerp(py, b.y, i / n);
+    if (solidAt(t, x, y)) { b.x = x; b.y = y; return { kind: "ground" }; }
   }
+  if (t.waterY && b.y >= t.waterY && b.x >= 0 && b.x < WORLD_W) return { kind: "water" };
   return null;
 }
 
@@ -1565,6 +1630,12 @@ function throwShot(angle, velocity) {
   ui.turnLabel.textContent = `${nameOf(p)} throws ${CRYPTID_BY_ID[p.id].throws}…`;
   const b = launchFrom(p, angle, velocity);
   game.projectiles = [{ ...b, rot: 0, spin: rand(6, 12) * facingOf(p), type: CRYPTID_BY_ID[p.id].projectile, split: p.multiArmed }];
+  // Will it leave the field without landing? Then say so as soon as it's off screen.
+  game.doomed = null;
+  if (!p.multiArmed) {
+    const r = simulate(p, angle, velocity, game.turnWeather);
+    if (r.kind === "out" || r.kind === "timeout") game.doomed = exitResult(p, r.x);
+  }
   p.multiArmed = false;
   p.aimLine = false;
   game.flightTime = 0;
@@ -1582,6 +1653,7 @@ function updateFlight(dt) {
     if (pr.done) continue;
     stepBody(pr, dt, game.turnWeather, game.flightTime);
     pr.rot += pr.spin * dt;
+    if (game.doomed && (pr.y < -40 || pr.x < -40 || pr.x > WORLD_W + 40)) { pr.done = true; game.lastResult = game.doomed; continue; }
     const hit = collide(pr, thrower, game.flightTime);
     // Multi-shot: split into five shortly after release.
     if (pr.split && !hit && game.flightTime > 0.2) splitShot(pr);
@@ -1601,10 +1673,15 @@ function splitShot(pr) {
   burst(pr.x, pr.y, ["#D7C2FF", "#FFFFFF"], 10, 90);
 }
 
+/* A throw that leaves the field: past the far edge it was too strong; behind the thrower, the wind took it. */
+function exitResult(thrower, x) {
+  return (x - thrower.x) * facingOf(thrower) > 0 ? "too strong" : "blown back";
+}
+
 function resolveHit(pr, hit, thrower) {
   pr.done = true;
   const info = PROJECTILES[pr.type];
-  if (hit.kind === "out") { game.lastResult = game.lastResult || "off the field"; return; }
+  if (hit.kind === "out") { game.lastResult = game.lastResult || exitResult(thrower, pr.x); return; }
   if (hit.kind === "water") {
     splash(pr.x, game.terrain.waterY);
     game.lastResult = game.lastResult || "into the water";
@@ -1616,13 +1693,16 @@ function resolveHit(pr, hit, thrower) {
     knockOut(hit.player);
     return;
   }
-  // Hit the ground: carve a crater. As in the classic, only a crater that
-  // lands practically under a cryptid's feet knocks it out.
-  explode(pr.x, pr.y, info, true);
+  // Hit the ground: the throw bores in before it bursts, so the crater sits a
+  // little way into the land along its path; a few in a row tunnel through.
+  // As in the classic, only a crater practically under a cryptid's feet knocks it out.
+  const speed = Math.hypot(pr.vx, pr.vy) || 1;
+  const bore = info.blast * 0.9;
+  explodeAt(pr.x, pr.y, pr.x + (pr.vx / speed) * bore, pr.y + (pr.vy / speed) * bore, info);
   for (const p of game.players) {
     if (p.ko) continue;
     const d = Math.hypot(p.x - pr.x, p.y - 6 - pr.y);
-    if (d < info.blast * 0.6) {
+    if (d < info.blast * 0.42) {
       if (p.shield) { popShield(p, pr.x, pr.y, info); continue; }
       knockOut(p);
       return;
@@ -1644,10 +1724,17 @@ function popShield(p, x, y, info) {
   showBanner("Blocked!", `${nameOf(p)}'s shield took the hit`, 1300);
 }
 
+/* A burst at the impact point, with the hole centred where the throw bored to. */
+function explodeAt(x, y, holeX, holeY, info) {
+  carveCrater(game.terrain, holeX, holeY, info.blast);
+  eraseCrater(gctx, holeX, holeY, info.blast);
+  explode(x, y, info, false);
+}
+
 function explode(x, y, info, crater) {
   if (crater) {
     carveCrater(game.terrain, x, y, info.blast);
-    paintGround(gctx, game.terrain);
+    eraseCrater(gctx, x, y, info.blast);
   }
   burst(x, y, info.debris, 30, 220);
   burst(x, y, ["#FFE08A", "#FF9A3C", "#FFFFFF"], 14, 140);
@@ -1692,15 +1779,19 @@ function endThrow() {
     }, 2600);
     return;
   }
-  const words = { short: "Short!", long: "Long!", "into the water": "Splash!", "off the field": "Off the field!", blocked: "", "lost in the sky": "Gone!" };
-  const word = words[game.lastResult];
-  if (word) showBanner(word, "", 900);
+  const words = {
+    short: ["Short!"], long: ["Long!"], "into the water": ["Splash!"], blocked: [""], "lost in the sky": ["Gone!"],
+    "too strong": ["Too strong!", "It sailed right out of the wilds"],
+    "blown back": ["Blown off the field!", "The wind took that one"],
+  };
+  const [word, sub = ""] = words[game.lastResult] || [""];
+  if (word) showBanner(word, sub, sub ? 1500 : 900);
   updateAiMemory(thrower);
   game.phase = "between";
   setTimeout(() => {
     game.turn = 1 - game.turn;
     beginTurn();
-  }, 1000);
+  }, game.lastResult === "too strong" || game.lastResult === "blown back" ? 1500 : 1000);
 }
 
 function endMatch(winner) {
@@ -1754,7 +1845,7 @@ function aiShoot(p) {
   if (fogged) foe.x += gauss() * 45;
   let best = null;
   for (let a = 10; a <= 86; a += 2) {
-    for (let v = 15; v <= 100; v += 1.5) {
+    for (let v = 15; v <= 160; v += 2) {
       const r = simulate(p, a, v, aimWeather);
       const score = r.kind === "cryptid" && r.player === foe ? Math.abs(a - 50) * 0.1 : 1000 + Math.abs(r.x - foe.x);
       if (!best || score < best.score) best = { a, v, score };
@@ -1762,7 +1853,7 @@ function aiShoot(p) {
   }
   foe.x = realX;
   const angle = clamp(Math.round(best.a + gauss() * p.aiError.angle), 5, 88);
-  const velocity = clamp(Math.round(best.v + gauss() * p.aiError.velocity), 5, 100);
+  const velocity = clamp(Math.round(best.v + gauss() * p.aiError.velocity), 5, MAX_VELOCITY);
   game.phase = "aim";
   ui.turnLabel.textContent = `${nameOf(p)}: angle ${angle}, velocity ${velocity}`;
   throwShot(angle, velocity);
@@ -1804,9 +1895,8 @@ function updateActors(dt) {
       p.ko.rot += 7 * dt * Math.sign(p.ko.vx);
     } else if (game.terrain) {
       // fall if the ground under a cryptid was blown away
-      const g = groundAt(game.terrain, p.x);
+      const g = groundBelow(game.terrain, p.x, p.y);
       if (p.y < g) p.y = Math.min(g, p.y + 240 * dt);
-      else p.y = g;
     }
   }
   for (const s of game.particles) {
@@ -1856,6 +1946,7 @@ function draw(dt) {
   }
   ctx.globalAlpha = 1;
 
+  if (Math.abs(game.wind) >= HIGH_WIND && game.turnWeather !== "gusts") drawGale(game.wind, game.time);
   if (game.turnWeather && ["aim", "ai", "flying", "move", "weather"].includes(game.phase)) {
     const foe = game.players[1 - game.turn];
     drawWeather(ctx, game.turnWeather, game.weatherParts, reducedMotion.matches ? 0 : dt, foe.x, game.time);
@@ -1868,6 +1959,23 @@ function draw(dt) {
     ctx.beginPath(); ctx.moveTo(active.x - 8, active.y - 76 + bob); ctx.lineTo(active.x + 8, active.y - 76 + bob); ctx.lineTo(active.x, active.y - 64 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   drawHud();
+}
+
+/* Streaks blowing across the sky in a gale, faster the stronger it blows. */
+function drawGale(wind, t) {
+  const dir = Math.sign(wind), speed = 140 + Math.abs(wind) * 14;
+  const time = reducedMotion.matches ? 0 : t;
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+  for (let i = 0; i < 9; i++) {
+    const y = 90 + i * 42 + Math.sin(i * 2.1) * 14;
+    const span = WORLD_W + 240;
+    let x = ((time * speed + i * 137) % span) - 120;
+    if (dir < 0) x = WORLD_W - x;
+    const len = 40 + (i % 3) * 22;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - dir * len / 2, y - 6, x - dir * len, y); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawStars(x, y, t) {
@@ -1892,7 +2000,7 @@ function drawShield(p) {
 
 function drawAimLine(p) {
   const angle = Number(ui.angle.value), velocity = Number(ui.velocity.value);
-  if (!Number.isFinite(angle) || !Number.isFinite(velocity) || angle < 0 || angle > 90 || velocity < 1 || velocity > 100) return;
+  if (!Number.isFinite(angle) || !Number.isFinite(velocity) || angle < 0 || angle > 90 || velocity < 1 || velocity > MAX_VELOCITY) return;
   const r = simulate(p, angle, velocity, game.turnWeather === "gusts" ? null : game.turnWeather, 1.1, true);
   ctx.fillStyle = "rgba(255,255,255,0.85)";
   r.path.forEach(([x, y], i) => { if (i % 6 === 0) { ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill(); } });
@@ -1943,9 +2051,11 @@ function drawHud() {
   ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(WORLD_W / 2 - 90, 8, 180, 62);
   ctx.fillStyle = "#F2EFE8";
   ctx.font = "800 12px system-ui, sans-serif";
-  ctx.fillText(gusty ? "WIND · GUSTY!" : `WIND ${Math.abs(game.wind)}${game.wind ? (game.wind > 0 ? " →" : " ←") : ""}`, WORLD_W / 2, 13);
-  const len = clamp(w, -15, 15) * 5;
-  ctx.strokeStyle = gusty ? "#FF9A3C" : "#F2EFE8"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  const gale = !gusty && Math.abs(game.wind) >= HIGH_WIND;
+  ctx.fillStyle = gale ? "#FFB259" : "#F2EFE8";
+  ctx.fillText(gusty ? "WIND · GUSTY!" : `${gale ? "HIGH WIND" : "WIND"} ${Math.abs(game.wind)}${game.wind ? (game.wind > 0 ? " →" : " ←") : ""}`, WORLD_W / 2, 13);
+  const len = clamp(w, -28, 28) * 2.8;
+  ctx.strokeStyle = gusty || gale ? "#FF9A3C" : "#F2EFE8"; ctx.lineWidth = gale ? 4 : 3; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(WORLD_W / 2, 37); ctx.lineTo(WORLD_W / 2 + len, 37); ctx.stroke();
   if (Math.abs(len) > 2) {
     const s = Math.sign(len);
