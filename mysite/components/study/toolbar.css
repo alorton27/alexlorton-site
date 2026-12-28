@@ -23,3 +23,11 @@
   .tool-name { justify-self: end; }
 }
 .tool-bar[data-kind="blog"] .tool-name .k { color: #8fb4ff; }
+
+/* Cryptid Clash on a phone held sideways: the game takes the whole screen
+   (it shows its own "Study" link), since the bar would squeeze it. */
+.cc-play { height: calc(100dvh - 52px); background: #000; }
+@media (orientation: landscape) and (max-height: 520px) {
+  body:has(.cc-play) .tool-bar { display: none; }
+  .cc-play { height: 100dvh; }
+}

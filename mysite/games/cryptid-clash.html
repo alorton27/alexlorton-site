@@ -125,20 +125,55 @@ button, input { font: inherit; }
 
 /* Short screens (phones held sideways): everything in one compact row
    so the playfield keeps as much height as possible. */
+.exit-link { display: none; text-decoration: none; align-items: center; }
 @media (max-height: 520px) {
   #stage-wrap { padding: 4px; }
+}
+/* Phones held sideways: the controls move to a slim column beside the
+   playfield, so the playfield gets the full height of the screen. The
+   site's bar is hidden in this view, so a "Study" link stands in for it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #game-root { flex-direction: row; }
+  #stage-wrap { padding: 4px; padding-left: max(4px, env(safe-area-inset-left)); }
+  #control-panel {
+    width: 146px; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: 8px;
+    padding: 6px 8px; padding-right: max(8px, env(safe-area-inset-right)); padding-bottom: max(6px, env(safe-area-inset-bottom));
+    border-top: 0; border-left: 1px solid #22252C; overflow-y: auto;
+  }
+  #panel-top { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex-basis: auto; }
+  #turn-label { font-size: 11px; line-height: 1.25; text-align: left; }
+  #panel-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  #panel-tools .ghost-btn { min-height: 26px; padding: 0 4px; font-size: 11px; justify-content: center; }
+  #panel-tools .sound-toggle { grid-column: span 2; }
+  .exit-link { display: inline-flex; }
+  #aim-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #aim-controls[hidden] { display: none; }
+  #aim-controls .field:nth-child(n+3) { grid-column: span 2; }
+  .field { gap: 2px; min-width: 0; }
+  .field label { font-size: 9px; letter-spacing: 0.04em; line-height: 1.2; }
+  .label-range { display: block; font-weight: 600; color: #7E7A72; }
+  .field input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 6px; font-size: 16px; }
+  .field-error { min-height: 0; font-size: 10px; max-width: none; }
+  .field-error:empty { display: none; }
+  .arcade-btn { width: 100%; min-height: 36px; padding: 0 8px; font-size: 13px; }
+  #weather-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-basis: auto; }
+  #weather-picker[hidden], #move-picker[hidden] { display: none; }
+  #weather-picker .arcade-btn { padding: 0 4px; font-size: 12px; }
+  #weather-picker .card-sub, #move-picker .card-sub { display: none; }
+  #weather-picker .ghost-btn, #move-picker .ghost-btn { grid-column: span 2; min-height: 30px; }
+  #move-picker { flex-direction: column; flex-wrap: nowrap; gap: 6px; flex-basis: auto; }
+  #move-picker input[type="range"] { width: 100%; }
+  #corner-buttons { top: 8px; right: 8px; }
+}
+/* Upright or tablet-sized short screens keep the one compact row. */
+@media (max-height: 520px) and (orientation: portrait) {
   #control-panel { flex-wrap: nowrap; align-items: center; padding: 4px 10px calc(4px + env(safe-area-inset-bottom)); gap: 8px; }
   #panel-top { display: contents; }
   #turn-label { order: -1; flex: 0 1 150px; text-align: left; font-size: 11px; line-height: 1.25; }
   #panel-tools { order: 9; flex-direction: column; gap: 4px; }
   #panel-tools .ghost-btn { min-height: 26px; padding: 0 10px; font-size: 11px; }
   #aim-controls, #weather-picker, #move-picker { flex-wrap: nowrap; gap: 8px; align-items: flex-end; flex-basis: auto; }
-  #weather-picker .card-sub, #move-picker .card-sub { display: none; }
-  #weather-picker .arcade-btn { padding: 0 10px; }
-  .field { gap: 2px; }
-  .field label { font-size: 10px; }
   .field input { height: 38px; width: 84px; font-size: 17px; }
-  .field-error { min-height: 0; font-size: 11px; max-width: 140px; }
   .arcade-btn { min-height: 38px; padding: 0 12px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .arcade-btn, #banner { transition: none; } }
@@ -157,6 +192,7 @@ button, input { font: inherit; }
     <!-- Menus -->
     <div id="menu-overlay">
       <div id="corner-buttons">
+        <a class="ghost-btn exit-link" href="/?open=lab" target="_top">‹ Study</a>
         <button type="button" class="ghost-btn sound-toggle" aria-pressed="false">Sound off</button>
       </div>
       <h1 class="game-title">Cryptid Clash</h1>
@@ -236,16 +272,17 @@ button, input { font: inherit; }
       <div id="panel-tools">
         <button type="button" class="ghost-btn sound-toggle" aria-pressed="false">Sound off</button>
         <button type="button" id="quit-button" class="ghost-btn">Menu</button>
+        <a class="ghost-btn exit-link" href="/?open=lab" target="_top">Study</a>
       </div>
     </div>
     <div id="aim-controls">
       <div class="field">
-        <label for="angle-input">Angle (0–90)</label>
+        <label for="angle-input">Angle <span class="label-range">(0–90)</span></label>
         <input id="angle-input" type="number" inputmode="decimal" min="0" max="90" step="1" aria-describedby="angle-error" autocomplete="off">
         <div class="field-error" id="angle-error" role="alert"></div>
       </div>
       <div class="field">
-        <label for="velocity-input">Velocity (1–200)</label>
+        <label for="velocity-input">Velocity <span class="label-range">(1–200)</span></label>
         <input id="velocity-input" type="number" inputmode="decimal" min="1" max="200" step="1" aria-describedby="velocity-error" autocomplete="off">
         <div class="field-error" id="velocity-error" role="alert"></div>
       </div>
